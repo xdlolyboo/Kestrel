@@ -1,0 +1,2465 @@
+{
+  "companies": [
+    {
+      "slug": "midas",
+      "name": "Midas",
+      "sector": "fintech",
+      "region": "tr",
+      "business_model": "b2c",
+      "enabled": true,
+      "rss_keywords": [
+        "Midas fintech",
+        "Midas borsa",
+        "Getmidas"
+      ],
+      "news_locale": {
+        "hl": "tr",
+        "gl": "TR",
+        "ceid": "TR:tr"
+      },
+      "apps": [
+        {
+          "name": "Midas",
+          "play_store_id": "com.getmidas.app",
+          "app_store_id": "1544031649",
+          "country": "tr",
+          "lang": "tr"
+        }
+      ],
+      "blog_urls": [
+        "https://www.getmidas.com/midasin-kulaklari/"
+      ],
+      "monitored_pages": [
+        {
+          "key": "midas:pricing",
+          "url": "https://www.getmidas.com/ucretler-ve-komisyonlar/",
+          "page_type": "pricing"
+        }
+      ],
+      "youtube_channels": [
+        {
+          "name": "Midas+",
+          "handle": "@midasplus",
+          "channel_id": ""
+        }
+      ]
+    },
+    {
+      "slug": "papara",
+      "name": "Papara",
+      "sector": "fintech",
+      "region": "tr",
+      "business_model": "b2c",
+      "enabled": true,
+      "rss_keywords": [
+        "Papara",
+        "Papara fintech",
+        "Papara kart"
+      ],
+      "news_locale": {
+        "hl": "tr",
+        "gl": "TR",
+        "ceid": "TR:tr"
+      },
+      "apps": [
+        {
+          "name": "Papara",
+          "play_store_id": "com.mobillium.papara",
+          "app_store_id": "1306316174",
+          "country": "tr",
+          "lang": "tr"
+        }
+      ],
+      "blog_urls": [
+        "https://blog.papara.com/"
+      ],
+      "monitored_pages": [
+        {
+          "key": "papara:pricing",
+          "url": "https://www.papara.com/ucretler",
+          "page_type": "pricing"
+        }
+      ],
+      "youtube_channels": [
+        {
+          "name": "Papara",
+          "handle": "@Paparatr",
+          "channel_id": ""
+        }
+      ]
+    },
+    {
+      "slug": "iyzico",
+      "name": "iyzico",
+      "sector": "fintech",
+      "region": "tr",
+      "business_model": "b2b",
+      "enabled": true,
+      "rss_keywords": [
+        "iyzico",
+        "iyzico ödeme",
+        "iyzico sanal pos"
+      ],
+      "news_locale": {
+        "hl": "tr",
+        "gl": "TR",
+        "ceid": "TR:tr"
+      },
+      "apps": [],
+      "blog_urls": [],
+      "rss_feeds": [
+        "https://medium.com/feed/iyzico-engineering"
+      ],
+      "monitored_pages": [
+        {
+          "key": "iyzico:pricing",
+          "url": "https://www.iyzico.com/isim-icin/komisyon-oranlari",
+          "page_type": "pricing"
+        },
+        {
+          "key": "iyzico:api_changelog",
+          "url": "https://docs.iyzico.com/",
+          "page_type": "api_changelog"
+        }
+      ],
+      "youtube_channels": [
+        {
+          "name": "iyzico",
+          "handle": "@iyzico",
+          "channel_id": ""
+        }
+      ]
+    },
+    {
+      "slug": "revolut",
+      "name": "Revolut",
+      "sector": "fintech",
+      "region": "global",
+      "business_model": "b2c",
+      "enabled": true,
+      "rss_keywords": [
+        "Revolut",
+        "Revolut app",
+        "Revolut Pay"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Revolut",
+          "play_store_id": "com.revolut.revolut",
+          "app_store_id": "932493382",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [
+        "https://www.revolut.com/blog/"
+      ],
+      "monitored_pages": [
+        {
+          "key": "revolut:pricing",
+          "url": "https://www.revolut.com/our-pricing-plans/",
+          "page_type": "pricing"
+        }
+      ],
+      "youtube_channels": [
+        {
+          "name": "Revolut",
+          "handle": "@Revolut",
+          "channel_id": ""
+        }
+      ]
+    },
+    {
+      "slug": "robinhood",
+      "name": "Robinhood",
+      "sector": "fintech",
+      "region": "global",
+      "business_model": "b2c",
+      "enabled": true,
+      "apple_developer_id": "839006493",
+      "rss_keywords": [
+        "Robinhood app",
+        "Robinhood Gold",
+        "Robinhood Markets"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Robinhood",
+          "play_store_id": "com.robinhood.android",
+          "app_store_id": "938003185",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [
+        "https://newsroom.aboutrobinhood.com/"
+      ],
+      "monitored_pages": [
+        {
+          "key": "robinhood:pricing",
+          "url": "https://robinhood.com/us/en/gold",
+          "page_type": "pricing"
+        }
+      ],
+      "youtube_channels": [
+        {
+          "name": "Robinhood",
+          "handle": "@RobinhoodApp",
+          "channel_id": ""
+        }
+      ]
+    },
+    {
+      "slug": "stripe",
+      "name": "Stripe",
+      "sector": "fintech",
+      "region": "global",
+      "business_model": "b2b",
+      "enabled": true,
+      "rss_keywords": [
+        "Stripe payments",
+        "Stripe API",
+        "Stripe Billing"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Stripe Dashboard",
+          "play_store_id": "com.stripe.android.dashboard",
+          "app_store_id": "978516833",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "rss_feeds": [
+        "https://stripe.com/blog/feed.rss"
+      ],
+      "monitored_pages": [
+        {
+          "key": "stripe:pricing",
+          "url": "https://stripe.com/pricing",
+          "page_type": "pricing"
+        },
+        {
+          "key": "stripe:api_changelog",
+          "url": "https://docs.stripe.com/changelog",
+          "page_type": "api_changelog"
+        }
+      ],
+      "youtube_channels": [
+        {
+          "name": "Stripe",
+          "handle": "@stripe",
+          "channel_id": ""
+        }
+      ]
+    },
+    {
+      "slug": "nays",
+      "name": "Nays",
+      "sector": "fintech",
+      "region": "tr",
+      "business_model": "b2c",
+      "enabled": false,
+      "rss_keywords": [
+        "Nays İş Bankası",
+        "Nays uygulaması",
+        "Nays fintech"
+      ],
+      "news_locale": {
+        "hl": "tr",
+        "gl": "TR",
+        "ceid": "TR:tr"
+      },
+      "apps": [
+        {
+          "name": "Nays",
+          "play_store_id": "com.softtech.nays",
+          "app_store_id": "1614949571",
+          "country": "tr",
+          "lang": "tr"
+        }
+      ],
+      "blog_urls": [],
+      "monitored_pages": [],
+      "youtube_channels": []
+    },
+    {
+      "slug": "sipay",
+      "name": "Sipay",
+      "sector": "fintech",
+      "region": "tr",
+      "business_model": "b2b",
+      "enabled": false,
+      "rss_keywords": [
+        "Sipay",
+        "Sipay fintech",
+        "Sipay cüzdan"
+      ],
+      "news_locale": {
+        "hl": "tr",
+        "gl": "TR",
+        "ceid": "TR:tr"
+      },
+      "apps": [
+        {
+          "name": "Sipay",
+          "play_store_id": "com.app.sipay",
+          "app_store_id": "1571401569",
+          "country": "tr",
+          "lang": "tr"
+        }
+      ],
+      "blog_urls": [],
+      "monitored_pages": [],
+      "youtube_channels": []
+    },
+    {
+      "slug": "param",
+      "name": "Param",
+      "sector": "fintech",
+      "region": "tr",
+      "business_model": "hybrid",
+      "enabled": false,
+      "rss_keywords": [
+        "Param fintech",
+        "ParamPOS",
+        "Param kart"
+      ],
+      "news_locale": {
+        "hl": "tr",
+        "gl": "TR",
+        "ceid": "TR:tr"
+      },
+      "apps": [],
+      "blog_urls": [],
+      "monitored_pages": [
+        {
+          "key": "param:pricing",
+          "url": "https://param.com.tr/ucretler-ve-komisyonlar",
+          "page_type": "pricing"
+        }
+      ],
+      "youtube_channels": []
+    },
+    {
+      "slug": "wise",
+      "name": "Wise",
+      "sector": "fintech",
+      "region": "global",
+      "business_model": "hybrid",
+      "enabled": false,
+      "apple_developer_id": "284846069",
+      "rss_keywords": [
+        "Wise fintech",
+        "Wise Platform"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Wise",
+          "play_store_id": "com.transferwise.android",
+          "app_store_id": "612261027",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "rss_feeds": [
+        "https://medium.com/feed/wise-engineering"
+      ],
+      "monitored_pages": [
+        {
+          "key": "wise:pricing",
+          "url": "https://wise.com/pricing/",
+          "page_type": "pricing"
+        }
+      ],
+      "youtube_channels": []
+    },
+    {
+      "slug": "klarna",
+      "name": "Klarna",
+      "sector": "fintech",
+      "region": "global",
+      "business_model": "hybrid",
+      "enabled": false,
+      "rss_keywords": [
+        "Klarna",
+        "Klarna BNPL",
+        "Klarna card"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Klarna",
+          "play_store_id": "com.myklarnamobile",
+          "app_store_id": "1115120118",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [
+        "https://www.klarna.com/international/press/"
+      ],
+      "monitored_pages": [
+        {
+          "key": "klarna:pricing",
+          "url": "https://www.klarna.com/us/memberships/",
+          "page_type": "pricing"
+        }
+      ],
+      "youtube_channels": []
+    },
+    {
+      "slug": "nubank",
+      "name": "Nubank",
+      "sector": "fintech",
+      "region": "global",
+      "business_model": "b2c",
+      "enabled": false,
+      "rss_keywords": [
+        "Nubank",
+        "Nu Holdings",
+        "NuPay"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Nubank",
+          "play_store_id": "com.nu.production",
+          "app_store_id": "814456780",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "rss_feeds": [
+        "https://building.nu.com/feed/"
+      ],
+      "monitored_pages": [],
+      "youtube_channels": []
+    },
+    {
+      "slug": "dream-games",
+      "name": "Dream Games",
+      "sector": "gaming",
+      "region": "tr",
+      "business_model": "b2c",
+      "enabled": true,
+      "apple_developer_id": "1482155846",
+      "rss_keywords": [
+        "Dream Games",
+        "Royal Match",
+        "Royal Kingdom"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Royal Match",
+          "play_store_id": "com.dreamgames.royalmatch",
+          "app_store_id": "1482155847",
+          "country": "us",
+          "lang": "en"
+        },
+        {
+          "name": "Royal Kingdom",
+          "play_store_id": "com.dreamgames.royalkingdom",
+          "app_store_id": "6446903115",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "monitored_pages": [],
+      "youtube_channels": [
+        {
+          "name": "Royal Match",
+          "handle": "@RoyalMatch",
+          "channel_id": ""
+        }
+      ]
+    },
+    {
+      "slug": "peak",
+      "name": "Peak",
+      "sector": "gaming",
+      "region": "tr",
+      "business_model": "b2c",
+      "enabled": true,
+      "apple_developer_id": "476160947",
+      "rss_keywords": [
+        "Peak Games",
+        "Toon Blast",
+        "Toy Blast",
+        "Match Factory"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Toon Blast",
+          "play_store_id": "net.peakgames.toonblast",
+          "app_store_id": "1176027022",
+          "country": "us",
+          "lang": "en"
+        },
+        {
+          "name": "Match Factory!",
+          "play_store_id": "net.peakgames.match",
+          "app_store_id": "6449094229",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "monitored_pages": [],
+      "youtube_channels": [
+        {
+          "name": "Toon Blast",
+          "handle": "@ToonBlast",
+          "channel_id": "UCQgBkLZvCwO00ElLfJWoCWg"
+        }
+      ]
+    },
+    {
+      "slug": "supercell",
+      "name": "Supercell",
+      "sector": "gaming",
+      "region": "global",
+      "business_model": "b2c",
+      "enabled": true,
+      "apple_developer_id": "372076063",
+      "rss_keywords": [
+        "Supercell",
+        "Clash Royale",
+        "Brawl Stars",
+        "Clash of Clans"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Brawl Stars",
+          "play_store_id": "com.supercell.brawlstars",
+          "app_store_id": "1229016807",
+          "country": "us",
+          "lang": "en"
+        },
+        {
+          "name": "Clash Royale",
+          "play_store_id": "com.supercell.clashroyale",
+          "app_store_id": "1053012308",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [
+        "https://supercell.com/en/news/"
+      ],
+      "monitored_pages": [],
+      "youtube_channels": [
+        {
+          "name": "Supercell",
+          "handle": "@Supercell",
+          "channel_id": ""
+        },
+        {
+          "name": "Brawl Stars",
+          "handle": "@BrawlStars",
+          "channel_id": ""
+        },
+        {
+          "name": "Clash Royale",
+          "handle": "@ClashRoyale",
+          "channel_id": ""
+        }
+      ]
+    },
+    {
+      "slug": "scopely",
+      "name": "Scopely",
+      "sector": "gaming",
+      "region": "global",
+      "business_model": "b2c",
+      "enabled": true,
+      "apple_developer_id": "495556279",
+      "rss_keywords": [
+        "Scopely",
+        "Monopoly Go",
+        "Stumble Guys"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "MONOPOLY GO!",
+          "play_store_id": "com.scopely.monopolygo",
+          "app_store_id": "1621328561",
+          "country": "us",
+          "lang": "en"
+        },
+        {
+          "name": "Stumble Guys",
+          "play_store_id": "com.kitkaagames.fallbuddies",
+          "app_store_id": "1541153597",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [
+        "https://www.scopely.com/en/news"
+      ],
+      "monitored_pages": [],
+      "youtube_channels": [
+        {
+          "name": "MONOPOLY GO!",
+          "handle": "@monopolygo",
+          "channel_id": ""
+        }
+      ]
+    },
+    {
+      "slug": "moon-active",
+      "name": "Moon Active",
+      "sector": "gaming",
+      "region": "global",
+      "business_model": "b2c",
+      "enabled": true,
+      "apple_developer_id": "470556954",
+      "rss_keywords": [
+        "Moon Active",
+        "Travel Town",
+        "Coin Master"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Travel Town",
+          "play_store_id": "io.randomco.travel",
+          "app_store_id": "1521236603",
+          "country": "us",
+          "lang": "en"
+        },
+        {
+          "name": "Coin Master",
+          "play_store_id": "com.moonactive.coinmaster",
+          "app_store_id": "406889139",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "monitored_pages": [],
+      "youtube_channels": [
+        {
+          "name": "Coin Master",
+          "handle": "@CoinMasterOfficial",
+          "channel_id": ""
+        }
+      ]
+    },
+    {
+      "slug": "habby",
+      "name": "Habby",
+      "sector": "gaming",
+      "region": "global",
+      "business_model": "b2c",
+      "enabled": true,
+      "apple_developer_id": "1352431718",
+      "rss_keywords": [
+        "Habby",
+        "Capybara Go",
+        "Archero 2",
+        "Survivor.io"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Capybara Go!",
+          "play_store_id": "com.habby.capybara",
+          "app_store_id": "6596787726",
+          "country": "us",
+          "lang": "en"
+        },
+        {
+          "name": "Archero 2",
+          "play_store_id": "com.xq.archeroii",
+          "app_store_id": "6502820653",
+          "country": "us",
+          "lang": "en"
+        },
+        {
+          "name": "Survivor!.io",
+          "play_store_id": "com.dxx.firenow",
+          "app_store_id": "1528941310",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "monitored_pages": [],
+      "youtube_channels": [
+        {
+          "name": "Capybara Go!",
+          "handle": "@CapybaraGoOfficial",
+          "channel_id": ""
+        }
+      ]
+    },
+    {
+      "slug": "amanotes",
+      "name": "Amanotes",
+      "sector": "gaming",
+      "region": "global",
+      "business_model": "b2c",
+      "enabled": true,
+      "apple_developer_id": "1129307217",
+      "rss_keywords": [
+        "Amanotes",
+        "Magic Tiles 3",
+        "Vietnam mobile gaming"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Magic Tiles 3",
+          "play_store_id": "com.youmusic.magictiles",
+          "app_store_id": "1443446174",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [
+        "https://amanotes.com/newsroom"
+      ],
+      "monitored_pages": [],
+      "youtube_channels": [
+        {
+          "name": "Amanotes",
+          "handle": "@Amanotes",
+          "channel_id": ""
+        }
+      ]
+    },
+    {
+      "slug": "spyke-games",
+      "name": "Spyke Games",
+      "sector": "gaming",
+      "region": "tr",
+      "business_model": "b2c",
+      "enabled": false,
+      "rss_keywords": [
+        "Spyke Games",
+        "Tile Busters"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Tile Busters",
+          "play_store_id": "com.spyke.tilebusters",
+          "app_store_id": "6443490797",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "monitored_pages": [],
+      "youtube_channels": []
+    },
+    {
+      "slug": "masomo",
+      "name": "Masomo",
+      "sector": "gaming",
+      "region": "tr",
+      "business_model": "b2c",
+      "enabled": false,
+      "rss_keywords": [
+        "Masomo",
+        "Head Ball 2"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Head Ball 2",
+          "play_store_id": "com.masomo.headball2",
+          "app_store_id": "1193933380",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "monitored_pages": [],
+      "youtube_channels": []
+    },
+    {
+      "slug": "bigger-games",
+      "name": "Bigger Games",
+      "sector": "gaming",
+      "region": "tr",
+      "business_model": "b2c",
+      "enabled": false,
+      "rss_keywords": [
+        "Bigger Games"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Mergedom",
+          "play_store_id": "com.mergedomhomedesign.game",
+          "app_store_id": "1576747443",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "monitored_pages": [],
+      "youtube_channels": []
+    },
+    {
+      "slug": "playrix",
+      "name": "Playrix",
+      "sector": "gaming",
+      "region": "global",
+      "business_model": "b2c",
+      "enabled": false,
+      "apple_developer_id": "413175713",
+      "rss_keywords": [
+        "Playrix",
+        "Gardenscapes",
+        "Homescapes",
+        "Township"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Gardenscapes",
+          "play_store_id": "com.playrix.gardenscapes",
+          "app_store_id": "1105855019",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "monitored_pages": [],
+      "youtube_channels": []
+    },
+    {
+      "slug": "century-games",
+      "name": "Century Games",
+      "sector": "gaming",
+      "region": "global",
+      "business_model": "b2c",
+      "enabled": false,
+      "apple_developer_id": "1540548141",
+      "rss_keywords": [
+        "Century Games",
+        "Whiteout Survival"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Whiteout Survival",
+          "play_store_id": "com.gof.global",
+          "app_store_id": "6443575749",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "monitored_pages": [],
+      "youtube_channels": []
+    },
+    {
+      "slug": "voodoo",
+      "name": "Voodoo",
+      "sector": "gaming",
+      "region": "global",
+      "business_model": "b2c",
+      "enabled": false,
+      "apple_developer_id": "714807409",
+      "rss_keywords": [
+        "Voodoo mobile gaming",
+        "Voodoo casual games"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Mob Control",
+          "play_store_id": "com.vincentb.MobControl",
+          "app_store_id": "1562817072",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "monitored_pages": [],
+      "youtube_channels": []
+    },
+    {
+      "slug": "king",
+      "name": "King",
+      "sector": "gaming",
+      "region": "global",
+      "business_model": "b2c",
+      "enabled": false,
+      "apple_developer_id": "526656015",
+      "rss_keywords": [
+        "King games",
+        "Candy Crush Saga"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Candy Crush Saga",
+          "play_store_id": "com.king.candycrushsaga",
+          "app_store_id": "553834731",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "monitored_pages": [],
+      "youtube_channels": []
+    },
+    {
+      "slug": "playtika",
+      "name": "Playtika",
+      "sector": "gaming",
+      "region": "global",
+      "business_model": "b2c",
+      "enabled": false,
+      "apple_developer_id": "387602521",
+      "rss_keywords": [
+        "Playtika",
+        "Bingo Blitz",
+        "Dice Dreams"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Bingo Blitz",
+          "play_store_id": "air.com.supertreat.bingoblitz",
+          "app_store_id": "513945155",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "monitored_pages": [],
+      "youtube_channels": []
+    },
+    {
+      "slug": "hoyoverse",
+      "name": "HoYoverse",
+      "sector": "gaming",
+      "region": "global",
+      "business_model": "b2c",
+      "enabled": false,
+      "apple_developer_id": "1599719156",
+      "rss_keywords": [
+        "HoYoverse",
+        "Genshin Impact",
+        "Honkai Star Rail",
+        "Zenless Zone Zero"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Genshin Impact",
+          "play_store_id": "com.miHoYo.GenshinImpact",
+          "app_store_id": "1517783697",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "monitored_pages": [],
+      "youtube_channels": []
+    },
+    {
+      "slug": "lilith-games",
+      "name": "Lilith Games",
+      "sector": "gaming",
+      "region": "global",
+      "business_model": "b2c",
+      "enabled": false,
+      "apple_developer_id": "982119759",
+      "rss_keywords": [
+        "Lilith Games",
+        "AFK Journey",
+        "Rise of Kingdoms"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "AFK Journey",
+          "play_store_id": "com.farlightgames.igame.gp",
+          "app_store_id": "1628970855",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "monitored_pages": [],
+      "youtube_channels": []
+    },
+    {
+      "slug": "level-infinite",
+      "name": "Tencent / Level Infinite",
+      "sector": "gaming",
+      "region": "global",
+      "business_model": "b2c",
+      "enabled": false,
+      "apple_developer_id": "1190539723",
+      "rss_keywords": [
+        "Level Infinite",
+        "Tencent Games",
+        "Honor of Kings",
+        "PUBG Mobile"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Honor of Kings",
+          "play_store_id": "com.levelinfinite.sgameGlobal",
+          "app_store_id": "1619254071",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "monitored_pages": [],
+      "youtube_channels": []
+    },
+    {
+      "slug": "abi-games",
+      "name": "ABI Game Studio",
+      "sector": "gaming",
+      "region": "global",
+      "business_model": "b2c",
+      "enabled": false,
+      "apple_developer_id": "1552835260",
+      "rss_keywords": [
+        "ABI Game Studio",
+        "Wood Nuts Bolts",
+        "iKame Games"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Wood Nuts & Bolts Puzzle",
+          "play_store_id": "com.wood.nut.and.bolts.puzzle",
+          "app_store_id": "6472426288",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "monitored_pages": [],
+      "youtube_channels": []
+    },
+    {
+      "slug": "pokemon-dena",
+      "name": "DeNA / Pokémon",
+      "sector": "gaming",
+      "region": "global",
+      "business_model": "b2c",
+      "enabled": false,
+      "rss_keywords": [
+        "Pokemon TCG Pocket",
+        "DeNA games"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Pokémon TCG Pocket",
+          "play_store_id": "jp.pokemon.pokemontcgp",
+          "app_store_id": "6479970832",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "monitored_pages": [],
+      "youtube_channels": []
+    },
+    {
+      "slug": "netmarble",
+      "name": "Netmarble",
+      "sector": "gaming",
+      "region": "global",
+      "business_model": "b2c",
+      "enabled": false,
+      "apple_developer_id": "930364579",
+      "rss_keywords": [
+        "Netmarble",
+        "Solo Leveling Arise"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Solo Leveling:Arise",
+          "play_store_id": "com.netmarble.sololv",
+          "app_store_id": "1662742277",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "monitored_pages": [],
+      "youtube_channels": []
+    },
+    {
+      "slug": "wildlife-studios",
+      "name": "Wildlife Studios",
+      "sector": "gaming",
+      "region": "global",
+      "business_model": "b2c",
+      "enabled": false,
+      "apple_developer_id": "1721431484",
+      "rss_keywords": [
+        "Wildlife Studios",
+        "Tennis Clash",
+        "Zooba"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Tennis Clash",
+          "play_store_id": "com.tfgco.games.sports.free.tennis.clash",
+          "app_store_id": "1454043690",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "monitored_pages": [],
+      "youtube_channels": []
+    },
+    {
+      "slug": "codeway",
+      "name": "Codeway",
+      "sector": "mobile_apps",
+      "region": "tr",
+      "business_model": "b2c",
+      "enabled": true,
+      "apple_developer_id": "1833881740",
+      "rss_keywords": [
+        "Codeway",
+        "Codeway Dijital",
+        "Chat Ask AI",
+        "Cleanup app"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Chat AI: Ask Agent Anything",
+          "play_store_id": "com.codeway.chatapp",
+          "app_store_id": "1668787639",
+          "country": "us",
+          "lang": "en"
+        },
+        {
+          "name": "Cleanup: Phone Storage Cleaner",
+          "play_store_id": "com.storage.androidcleaner",
+          "app_store_id": "1510944943",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [
+        "https://www.codeway.co/blog"
+      ],
+      "monitored_pages": [],
+      "youtube_channels": []
+    },
+    {
+      "slug": "hubx",
+      "name": "HubX",
+      "sector": "mobile_apps",
+      "region": "tr",
+      "business_model": "b2c",
+      "enabled": true,
+      "apple_developer_id": "1619331387",
+      "rss_keywords": [
+        "HubX",
+        "HubX AI",
+        "DaVinci AI app",
+        "Nova AI chatbot"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "DaVinci - Image Generator AI",
+          "play_store_id": "com.hubx.imagination",
+          "app_store_id": "1630366866",
+          "country": "us",
+          "lang": "en"
+        },
+        {
+          "name": "BetterSpeak: AI Language Tutor",
+          "play_store_id": null,
+          "app_store_id": "6740192624",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "rss_feeds": [
+        "https://medium.com/feed/hubx"
+      ],
+      "monitored_pages": [],
+      "youtube_channels": []
+    },
+    {
+      "slug": "mad-duck",
+      "name": "Mad Duck",
+      "sector": "mobile_apps",
+      "region": "tr",
+      "business_model": "b2c",
+      "enabled": true,
+      "apple_developer_id": "1435773822",
+      "rss_keywords": [
+        "Mad Duck",
+        "Madduck",
+        "7 Mobile Teknoloji",
+        "Mad Duck apps"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Call recorder - Rink",
+          "play_store_id": null,
+          "app_store_id": "1435773823",
+          "country": "us",
+          "lang": "en"
+        },
+        {
+          "name": "AI Note Taker - flick",
+          "play_store_id": null,
+          "app_store_id": "1505286803",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "monitored_pages": [],
+      "youtube_channels": []
+    },
+    {
+      "slug": "bending-spoons",
+      "name": "Bending Spoons",
+      "sector": "mobile_apps",
+      "region": "global",
+      "business_model": "b2c",
+      "enabled": true,
+      "apple_developer_id": "1280299077",
+      "rss_keywords": [
+        "Bending Spoons",
+        "Remini AI",
+        "Evernote Bending Spoons"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Remini",
+          "play_store_id": "com.bigwinepot.nwdn.international",
+          "app_store_id": "1470373330",
+          "country": "us",
+          "lang": "en"
+        },
+        {
+          "name": "Splice",
+          "play_store_id": "com.splice.video.editor",
+          "app_store_id": "409838725",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [
+        "https://evernote.com/blog"
+      ],
+      "monitored_pages": [
+        {
+          "key": "bending-spoons:evernote_pricing",
+          "url": "https://evernote.com/compare-plans",
+          "page_type": "pricing"
+        }
+      ],
+      "youtube_channels": [
+        {
+          "name": "Bending Spoons",
+          "handle": "@BendingSpoons",
+          "channel_id": ""
+        }
+      ]
+    },
+    {
+      "slug": "duolingo",
+      "name": "Duolingo",
+      "sector": "mobile_apps",
+      "region": "global",
+      "business_model": "b2c",
+      "enabled": true,
+      "apple_developer_id": "570060151",
+      "rss_keywords": [
+        "Duolingo",
+        "Duolingo Max",
+        "Super Duolingo"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Duolingo",
+          "play_store_id": "com.duolingo",
+          "app_store_id": "570060128",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "rss_feeds": [
+        "https://blog.duolingo.com/rss/"
+      ],
+      "monitored_pages": [
+        {
+          "key": "duolingo:pricing",
+          "url": "https://www.duolingo.com/super",
+          "page_type": "pricing"
+        }
+      ],
+      "youtube_channels": [
+        {
+          "name": "Duolingo",
+          "handle": "@duolingo",
+          "channel_id": ""
+        }
+      ]
+    },
+    {
+      "slug": "openai",
+      "name": "OpenAI",
+      "sector": "mobile_apps",
+      "region": "global",
+      "business_model": "hybrid",
+      "enabled": true,
+      "apple_developer_id": "6444813570",
+      "rss_keywords": [
+        "ChatGPT app",
+        "ChatGPT mobile",
+        "ChatGPT Plus"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "ChatGPT",
+          "play_store_id": "com.openai.chatgpt",
+          "app_store_id": "6448311069",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "rss_feeds": [
+        "https://openai.com/news/rss.xml"
+      ],
+      "monitored_pages": [
+        {
+          "key": "openai:chatgpt_pricing",
+          "url": "https://openai.com/chatgpt/pricing/",
+          "page_type": "pricing"
+        }
+      ],
+      "youtube_channels": [
+        {
+          "name": "OpenAI",
+          "handle": "@OpenAI",
+          "channel_id": ""
+        }
+      ]
+    },
+    {
+      "slug": "teknasyon",
+      "name": "Teknasyon",
+      "sector": "mobile_apps",
+      "region": "tr",
+      "business_model": "hybrid",
+      "enabled": false,
+      "rss_keywords": [
+        "Teknasyon",
+        "Getcontact"
+      ],
+      "news_locale": {
+        "hl": "tr",
+        "gl": "TR",
+        "ceid": "TR:tr"
+      },
+      "apps": [
+        {
+          "name": "Getcontact",
+          "play_store_id": "app.source.getcontact",
+          "app_store_id": "1225845014",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [],
+      "rss_feeds": [
+        "https://medium.com/feed/teknasyon-engineering"
+      ],
+      "monitored_pages": [],
+      "youtube_channels": []
+    },
+    {
+      "slug": "scaleup",
+      "name": "ScaleUp",
+      "sector": "mobile_apps",
+      "region": "tr",
+      "business_model": "b2c",
+      "enabled": false,
+      "rss_keywords": [
+        "ScaleUp Yazılım",
+        "ScaleUp mobile app"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [],
+      "blog_urls": [],
+      "monitored_pages": [],
+      "youtube_channels": []
+    },
+    {
+      "slug": "lightricks",
+      "name": "Lightricks",
+      "sector": "mobile_apps",
+      "region": "global",
+      "business_model": "b2c",
+      "enabled": false,
+      "apple_developer_id": "606310584",
+      "rss_keywords": [
+        "Lightricks",
+        "Facetune",
+        "Photoleap"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Facetune",
+          "play_store_id": "com.lightricks.facetune.free",
+          "app_store_id": "1149994032",
+          "country": "us",
+          "lang": "en"
+        },
+        {
+          "name": "Photoleap",
+          "play_store_id": "com.lightricks.photoleap",
+          "app_store_id": "1191337894",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [
+        "https://www.lightricks.com/blog"
+      ],
+      "monitored_pages": [],
+      "youtube_channels": []
+    },
+    {
+      "slug": "photoroom",
+      "name": "Photoroom",
+      "sector": "mobile_apps",
+      "region": "global",
+      "business_model": "hybrid",
+      "enabled": false,
+      "apple_developer_id": "1455082088",
+      "rss_keywords": [
+        "Photoroom",
+        "Photoroom AI"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Photoroom",
+          "play_store_id": "com.photoroom.app",
+          "app_store_id": "1455009060",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [
+        "https://www.photoroom.com/blog"
+      ],
+      "monitored_pages": [
+        {
+          "key": "photoroom:pricing",
+          "url": "https://www.photoroom.com/pricing",
+          "page_type": "pricing"
+        }
+      ],
+      "youtube_channels": []
+    },
+    {
+      "slug": "perplexity",
+      "name": "Perplexity",
+      "sector": "mobile_apps",
+      "region": "global",
+      "business_model": "hybrid",
+      "enabled": false,
+      "apple_developer_id": "1663897906",
+      "rss_keywords": [
+        "Perplexity AI",
+        "Perplexity app",
+        "Perplexity Pro"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Perplexity",
+          "play_store_id": "ai.perplexity.app.android",
+          "app_store_id": "1668000334",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [
+        "https://www.perplexity.ai/hub"
+      ],
+      "monitored_pages": [
+        {
+          "key": "perplexity:pricing",
+          "url": "https://www.perplexity.ai/pro",
+          "page_type": "pricing"
+        }
+      ],
+      "youtube_channels": []
+    },
+    {
+      "slug": "flo-health",
+      "name": "Flo Health",
+      "sector": "mobile_apps",
+      "region": "global",
+      "business_model": "b2c",
+      "enabled": false,
+      "rss_keywords": [
+        "Flo Health",
+        "Flo app",
+        "Flo Premium"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "Flo",
+          "play_store_id": "org.iggymedia.periodtracker",
+          "app_store_id": "1038369065",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [
+        "https://flo.health/newsroom"
+      ],
+      "monitored_pages": [],
+      "youtube_channels": []
+    },
+    {
+      "slug": "betterme",
+      "name": "BetterMe",
+      "sector": "mobile_apps",
+      "region": "global",
+      "business_model": "b2c",
+      "enabled": false,
+      "apple_developer_id": "1393667104",
+      "rss_keywords": [
+        "BetterMe",
+        "BetterMe app"
+      ],
+      "news_locale": {
+        "hl": "en",
+        "gl": "US",
+        "ceid": "US:en"
+      },
+      "apps": [
+        {
+          "name": "BetterMe: Health Coaching",
+          "play_store_id": "com.gen.workoutme",
+          "app_store_id": "1264546236",
+          "country": "us",
+          "lang": "en"
+        }
+      ],
+      "blog_urls": [
+        "https://betterme.world/articles/"
+      ],
+      "monitored_pages": [],
+      "youtube_channels": []
+    }
+  ],
+  "sector_rss_feeds": [
+    {
+      "key": "webrazzi",
+      "name": "Webrazzi",
+      "url": "https://webrazzi.com/feed",
+      "type": "rss",
+      "sector": "fintech",
+      "region": "tr"
+    },
+    {
+      "key": "fintechtime",
+      "name": "Fintechtime",
+      "url": "https://fintechtime.com/feed/",
+      "type": "rss",
+      "sector": "fintech",
+      "region": "tr"
+    },
+    {
+      "key": "egirisim",
+      "name": "eGirişim",
+      "url": "https://egirisim.com/feed/",
+      "type": "rss",
+      "sector": "fintech",
+      "region": "tr"
+    },
+    {
+      "key": "mobidictum",
+      "name": "Mobidictum",
+      "url": "https://mobidictum.com/tr/feed/",
+      "type": "rss",
+      "sector": "gaming",
+      "region": "tr"
+    },
+    {
+      "key": "swipeline",
+      "name": "Swipeline",
+      "url": "https://swipeline.co/",
+      "type": "jina",
+      "sector": "fintech",
+      "region": "tr"
+    },
+    {
+      "key": "deconstructor_of_fun",
+      "name": "Deconstructor of Fun",
+      "url": "https://deconstructoroffun.com/blog?format=rss",
+      "type": "rss",
+      "sector": "gaming",
+      "region": "global"
+    },
+    {
+      "key": "mobilegamer",
+      "name": "MobileGamer.biz",
+      "url": "https://mobilegamer.biz/feed/",
+      "type": "rss",
+      "sector": "gaming",
+      "region": "global"
+    },
+    {
+      "key": "pocketgamer",
+      "name": "PocketGamer.biz",
+      "url": "https://www.pocketgamer.biz/rss/",
+      "type": "rss",
+      "sector": "gaming",
+      "region": "global"
+    },
+    {
+      "key": "naavik",
+      "name": "Naavik",
+      "url": "https://naavik.co/feed/",
+      "type": "rss",
+      "sector": "gaming",
+      "region": "global"
+    },
+    {
+      "key": "techcrunch_apps",
+      "name": "TechCrunch Apps",
+      "url": "https://techcrunch.com/category/apps/feed/",
+      "type": "rss",
+      "sector": "mobile_apps",
+      "region": "global"
+    },
+    {
+      "key": "adapty",
+      "name": "Adapty Blog",
+      "url": "https://adapty.io/blog/feed/",
+      "type": "rss",
+      "sector": "mobile_apps",
+      "region": "global",
+      "lookback_hours": 168,
+      "max_items": 4
+    },
+    {
+      "key": "apple_developer_news",
+      "name": "Apple Developer News",
+      "url": "https://developer.apple.com/news/rss/news.rss",
+      "type": "rss",
+      "sector": "mobile_apps",
+      "region": "global",
+      "lookback_hours": 168,
+      "max_items": 4
+    },
+    {
+      "key": "android_developers",
+      "name": "Android Developers Blog",
+      "url": "https://android-developers.googleblog.com/atom.xml",
+      "type": "rss",
+      "sector": "mobile_apps",
+      "region": "global",
+      "lookback_hours": 168,
+      "max_items": 4
+    },
+    {
+      "key": "product_hunt",
+      "name": "Product Hunt",
+      "url": "https://www.producthunt.com/feed",
+      "type": "rss",
+      "sector": "mobile_apps",
+      "region": "global",
+      "lookback_hours": 72,
+      "keywords": [
+        "ai",
+        "ios",
+        "android",
+        "mobile",
+        "app",
+        "paywall",
+        "subscription",
+        "voice",
+        "photo",
+        "video",
+        "assistant",
+        "scanner",
+        "cleaner"
+      ],
+      "max_items": 4
+    },
+    {
+      "key": "revenuecat",
+      "name": "RevenueCat Blog",
+      "url": "https://www.revenuecat.com/blog/",
+      "type": "jina",
+      "sector": "mobile_apps",
+      "region": "global"
+    },
+    {
+      "key": "superwall",
+      "name": "Superwall Blog",
+      "url": "https://superwall.com/blog",
+      "type": "jina",
+      "sector": "mobile_apps",
+      "region": "global"
+    },
+    {
+      "key": "mobiledevmemo",
+      "name": "MobileDevMemo",
+      "url": "https://mobiledevmemo.com/",
+      "type": "jina",
+      "sector": "mobile_apps",
+      "region": "global"
+    },
+    {
+      "key": "appfigures",
+      "name": "Appfigures Insights",
+      "url": "https://appfigures.com/resources/insights",
+      "type": "jina",
+      "sector": "mobile_apps",
+      "region": "global"
+    },
+    {
+      "key": "mobilegrowthstack",
+      "name": "Mobile Growth Stack",
+      "url": "https://mobilegrowthstack.com/blog/",
+      "type": "jina",
+      "sector": "mobile_apps",
+      "region": "global"
+    },
+    {
+      "key": "gamesindustry",
+      "name": "GamesIndustry.biz",
+      "url": "https://www.gamesindustry.biz/feed",
+      "type": "rss",
+      "sector": "gaming",
+      "region": "global",
+      "lookback_hours": 72,
+      "max_items": 4
+    },
+    {
+      "key": "gamediscoverco",
+      "name": "GameDiscoverCo",
+      "url": "https://newsletter.gamediscover.co/feed",
+      "type": "rss",
+      "sector": "gaming",
+      "region": "global",
+      "lookback_hours": 168,
+      "max_items": 4
+    },
+    {
+      "key": "gameanalytics",
+      "name": "GameAnalytics Blog",
+      "url": "https://gameanalytics.com/blog/rss.xml",
+      "type": "rss",
+      "sector": "gaming",
+      "region": "global",
+      "lookback_hours": 168,
+      "max_items": 4
+    },
+    {
+      "key": "gamedevreports",
+      "name": "GameDev Reports",
+      "url": "https://gamedevreports.substack.com/feed",
+      "type": "rss",
+      "sector": "gaming",
+      "region": "global",
+      "lookback_hours": 168,
+      "max_items": 4
+    },
+    {
+      "key": "gaminginturkey",
+      "name": "Gaming in Turkey",
+      "url": "https://www.gaminginturkey.com/tr/feed/",
+      "type": "rss",
+      "sector": "gaming",
+      "region": "tr",
+      "lookback_hours": 168,
+      "max_items": 4
+    },
+    {
+      "key": "techcrunch_fintech",
+      "name": "TechCrunch Fintech",
+      "url": "https://techcrunch.com/category/fintech/feed/",
+      "type": "rss",
+      "sector": "fintech",
+      "region": "global",
+      "lookback_hours": 72,
+      "max_items": 4
+    },
+    {
+      "key": "sifted_fintech",
+      "name": "Sifted Fintech",
+      "url": "https://sifted.eu/sector/fintech/feed",
+      "type": "rss",
+      "sector": "fintech",
+      "region": "global",
+      "lookback_hours": 96,
+      "max_items": 4
+    },
+    {
+      "key": "finextra_payments",
+      "name": "Finextra Payments",
+      "url": "https://www.finextra.com/rss/channel.aspx?channel=payments",
+      "type": "rss",
+      "sector": "fintech",
+      "region": "global",
+      "lookback_hours": 72,
+      "max_items": 4
+    },
+    {
+      "key": "fintech_brainfood",
+      "name": "Fintech Brainfood",
+      "url": "https://rss.beehiiv.com/feeds/SVje5oZrSu.xml",
+      "type": "rss",
+      "sector": "fintech",
+      "region": "global",
+      "lookback_hours": 168,
+      "max_items": 3
+    },
+    {
+      "key": "fintech_under_hood",
+      "name": "Fintech Under the Hood",
+      "url": "https://jasshah.substack.com/feed",
+      "type": "rss",
+      "sector": "fintech",
+      "region": "global",
+      "lookback_hours": 168,
+      "max_items": 3
+    },
+    {
+      "key": "fintech_takes",
+      "name": "Fintech Takes",
+      "url": "https://fintechtakes.com/feed/",
+      "type": "rss",
+      "sector": "fintech",
+      "region": "global",
+      "lookback_hours": 168,
+      "max_items": 3
+    },
+    {
+      "key": "pymnts",
+      "name": "PYMNTS",
+      "url": "https://www.pymnts.com/feed/",
+      "type": "rss",
+      "sector": "fintech",
+      "region": "global",
+      "lookback_hours": 48,
+      "keywords": [
+        "checkout",
+        "bnpl",
+        "wallet",
+        "instant payments",
+        "cross-border",
+        "open banking",
+        "apple pay",
+        "stripe",
+        "klarna",
+        "revolut",
+        "wise",
+        "robinhood"
+      ],
+      "max_items": 4
+    },
+    {
+      "key": "a16z_fintech",
+      "name": "a16z Fintech",
+      "url": "https://a16z.com/fintech/",
+      "type": "jina",
+      "sector": "fintech",
+      "region": "global"
+    },
+    {
+      "key": "plaid_blog",
+      "name": "Plaid Blog",
+      "url": "https://plaid.com/blog/",
+      "type": "jina",
+      "sector": "fintech",
+      "region": "global"
+    },
+    {
+      "key": "matej_lancaric",
+      "name": "Matej Lancaric",
+      "url": "https://lancaric.substack.com/feed",
+      "type": "rss",
+      "sector": "gaming",
+      "region": "global",
+      "lookback_hours": 168,
+      "max_items": 4
+    },
+    {
+      "key": "elite_game_developers",
+      "name": "Elite Game Developers",
+      "url": "https://elitegamedevelopers.substack.com/feed",
+      "type": "rss",
+      "sector": "gaming",
+      "region": "global",
+      "lookback_hours": 168,
+      "max_items": 3
+    },
+    {
+      "key": "investgame",
+      "name": "InvestGame",
+      "url": "https://investgame.substack.com/feed",
+      "type": "rss",
+      "sector": "gaming",
+      "region": "global",
+      "lookback_hours": 168,
+      "max_items": 3
+    },
+    {
+      "key": "felix_braberg",
+      "name": "Felix Braberg",
+      "url": "https://felixbraberg.substack.com/feed",
+      "type": "rss",
+      "sector": "gaming",
+      "region": "global",
+      "lookback_hours": 168,
+      "max_items": 3
+    },
+    {
+      "key": "gamedeveloper",
+      "name": "Game Developer",
+      "url": "https://www.gamedeveloper.com/rss.xml",
+      "type": "rss",
+      "sector": "gaming",
+      "region": "global",
+      "lookback_hours": 72,
+      "max_items": 4
+    },
+    {
+      "key": "kantan_games",
+      "name": "Kantan Games",
+      "url": "https://www.serkantoto.com/feed/",
+      "type": "rss",
+      "sector": "gaming",
+      "region": "global",
+      "lookback_hours": 336,
+      "max_items": 3
+    },
+    {
+      "key": "automaton_west",
+      "name": "Automaton West",
+      "url": "https://automaton-media.com/en/feed/",
+      "type": "rss",
+      "sector": "gaming",
+      "region": "global",
+      "lookback_hours": 72,
+      "max_items": 4
+    },
+    {
+      "key": "gematsu",
+      "name": "Gematsu",
+      "url": "https://www.gematsu.com/feed",
+      "type": "rss",
+      "sector": "gaming",
+      "region": "global",
+      "lookback_hours": 72,
+      "keywords": [
+        "ios",
+        "android",
+        "mobile",
+        "hoyoverse",
+        "nexon",
+        "netmarble",
+        "nikke",
+        "bandai",
+        "pokemon",
+        "gacha"
+      ],
+      "max_items": 3
+    },
+    {
+      "key": "technode_gaming",
+      "name": "TechNode Gaming",
+      "url": "https://technode.com/feed/",
+      "type": "rss",
+      "sector": "gaming",
+      "region": "global",
+      "lookback_hours": 120,
+      "keywords": [
+        "game",
+        "gaming",
+        "tencent",
+        "netease",
+        "mihoyo",
+        "hoyoverse",
+        "lilith",
+        "habby",
+        "century",
+        "mobile"
+      ],
+      "max_items": 3
+    },
+    {
+      "key": "mobidictum_global",
+      "name": "Mobidictum Global",
+      "url": "https://mobidictum.com/feed/",
+      "type": "rss",
+      "sector": "gaming",
+      "region": "global",
+      "lookback_hours": 96,
+      "max_items": 4
+    },
+    {
+      "key": "gamerefinery",
+      "name": "GameRefinery Blog",
+      "url": "https://www.gamerefinery.com/blog/",
+      "type": "jina",
+      "sector": "gaming",
+      "region": "global"
+    },
+    {
+      "key": "niko_partners",
+      "name": "Niko Partners",
+      "url": "https://nikopartners.com/news/",
+      "type": "jina",
+      "sector": "gaming",
+      "region": "global"
+    },
+    {
+      "key": "appmagic_gaming",
+      "name": "AppMagic Blog",
+      "url": "https://appmagic.rocks/blog",
+      "type": "jina",
+      "sector": "gaming",
+      "region": "global"
+    },
+    {
+      "key": "sub_club_podcast",
+      "name": "Sub Club Podcast",
+      "url": "https://feeds.transistor.fm/sub-club",
+      "type": "rss",
+      "sector": "mobile_apps",
+      "region": "global",
+      "lookback_hours": 168,
+      "max_items": 3
+    },
+    {
+      "key": "thomas_petit",
+      "name": "Thomas Petit",
+      "url": "https://thomaspetit.substack.com/feed",
+      "type": "rss",
+      "sector": "mobile_apps",
+      "region": "global",
+      "lookback_hours": 336,
+      "max_items": 3
+    },
+    {
+      "key": "lennys_newsletter",
+      "name": "Lenny's Newsletter",
+      "url": "https://www.lennysnewsletter.com/feed",
+      "type": "rss",
+      "sector": "mobile_apps",
+      "region": "global",
+      "lookback_hours": 168,
+      "keywords": [
+        "onboarding",
+        "retention",
+        "pricing",
+        "subscription",
+        "paywall",
+        "consumer",
+        "duolingo",
+        "ai",
+        "growth",
+        "activation"
+      ],
+      "max_items": 3
+    },
+    {
+      "key": "splitmetrics",
+      "name": "SplitMetrics Blog",
+      "url": "https://splitmetrics.com/blog/feed/",
+      "type": "rss",
+      "sector": "mobile_apps",
+      "region": "global",
+      "lookback_hours": 168,
+      "max_items": 3
+    },
+    {
+      "key": "mobileaction_blog",
+      "name": "MobileAction Blog",
+      "url": "https://mobileaction.co/feed",
+      "type": "rss",
+      "sector": "mobile_apps",
+      "region": "global",
+      "lookback_hours": 168,
+      "max_items": 3
+    },
+    {
+      "key": "apptweak",
+      "name": "AppTweak ASO Blog",
+      "url": "https://www.apptweak.com/en/aso-blog",
+      "type": "jina",
+      "sector": "mobile_apps",
+      "region": "global"
+    },
+    {
+      "key": "sensortower",
+      "name": "Sensor Tower Blog",
+      "url": "https://sensortower.com/blog",
+      "type": "jina",
+      "sector": "mobile_apps",
+      "region": "global"
+    },
+    {
+      "key": "growth_design",
+      "name": "Growth.Design",
+      "url": "https://growth.design/case-studies",
+      "type": "jina",
+      "sector": "mobile_apps",
+      "region": "global"
+    },
+    {
+      "key": "purchasely",
+      "name": "Purchasely Blog",
+      "url": "https://www.purchasely.com/blog",
+      "type": "jina",
+      "sector": "mobile_apps",
+      "region": "global"
+    }
+  ],
+  "sector_youtube_channels": [
+    {
+      "name": "RevenueCat",
+      "handle": "@RevenueCat",
+      "channel_id": "",
+      "sector": "mobile_apps",
+      "region": "global"
+    },
+    {
+      "name": "MobileAction",
+      "handle": "@MobileAction",
+      "channel_id": "",
+      "sector": "mobile_apps",
+      "region": "global"
+    },
+    {
+      "name": "Naavik",
+      "handle": "@Naavik",
+      "channel_id": "",
+      "sector": "gaming",
+      "region": "global"
+    },
+    {
+      "name": "11:FS Fintech Insider",
+      "handle": "@11FS",
+      "channel_id": "",
+      "sector": "fintech",
+      "region": "global"
+    },
+    {
+      "name": "Deconstructor of Fun",
+      "handle": "@deconstructoroffun",
+      "channel_id": "",
+      "sector": "gaming",
+      "region": "global"
+    },
+    {
+      "name": "Two & a Half Gamers",
+      "handle": "@lanx1ro",
+      "channel_id": "",
+      "sector": "gaming",
+      "region": "global"
+    },
+    {
+      "name": "Sub Club Podcast",
+      "handle": "@SubClubPodcast",
+      "channel_id": "",
+      "sector": "mobile_apps",
+      "region": "global"
+    },
+    {
+      "name": "Superwall",
+      "handle": "@superwall",
+      "channel_id": "",
+      "sector": "mobile_apps",
+      "region": "global"
+    },
+    {
+      "name": "App Leaders by Adapty",
+      "handle": "@AppLeadersbyAdapty",
+      "channel_id": "",
+      "sector": "mobile_apps",
+      "region": "global"
+    }
+  ],
+  "community_queries": [
+    {
+      "key": "hn_mobile_apps",
+      "query": "RevenueCat OR Superwall OR Duolingo OR Photoroom OR \"App Store\" OR \"StoreKit 2\" OR paywall OR \"web-to-app\"",
+      "sector": "mobile_apps",
+      "region": "global",
+      "min_points": 10,
+      "max_items": 8
+    },
+    {
+      "key": "hn_gaming",
+      "query": "Supercell OR Scopely OR HoYoverse OR Genshin OR \"Monopoly Go\" OR \"Pokemon TCG\" OR \"mobile game\"",
+      "sector": "gaming",
+      "region": "global",
+      "min_points": 10,
+      "max_items": 8
+    },
+    {
+      "key": "hn_fintech",
+      "query": "Stripe OR Wise OR Revolut OR Robinhood OR Klarna OR Nubank OR \"open banking\" OR \"payment rails\"",
+      "sector": "fintech",
+      "region": "global",
+      "min_points": 12,
+      "max_items": 8
+    }
+  ],
+  "regulatory_sources": {
+    "google_news_query": "(\"BDDK\" OR \"TCMB\" OR \"SPK\") (fintech OR \"elektronik para\" OR \"ödeme kuruluşu\" OR \"açık bankacılık\" OR kripto OR FAST)",
+    "pages": [
+      {
+        "key": "bddk:duyurular",
+        "name": "BDDK",
+        "url": "https://www.bddk.org.tr/Duyuru/Listele/1"
+      },
+      {
+        "key": "tcmb:duyurular",
+        "name": "TCMB",
+        "url": "https://www.tcmb.gov.tr/wps/wcm/connect/tr/tcmb+tr/main+menu/duyurular+ve+konusmalar/basin+duyurulari"
+      },
+      {
+        "key": "spk:duyurular",
+        "name": "SPK",
+        "url": "https://spk.gov.tr/duyurular"
+      }
+    ]
+  },
+  "top_charts": [
+    {
+      "country": "tr",
+      "chart": "top-free",
+      "limit": 100
+    },
+    {
+      "country": "us",
+      "chart": "top-free",
+      "limit": 100
+    },
+    {
+      "country": "jp",
+      "chart": "top-free",
+      "limit": 100
+    },
+    {
+      "country": "kr",
+      "chart": "top-free",
+      "limit": 100
+    },
+    {
+      "country": "gb",
+      "chart": "top-free",
+      "limit": 100
+    },
+    {
+      "country": "vn",
+      "chart": "top-free",
+      "limit": 100
+    }
+  ]
+}

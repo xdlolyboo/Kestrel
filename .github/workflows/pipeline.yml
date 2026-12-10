@@ -1,0 +1,63 @@
+name: Competitive Intelligence Pipeline
+
+on:
+  schedule:
+    - cron: "0 6,18 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Pipeline execution mode"
+        required: false
+        default: "full"
+        type: choice
+        options:
+          - full
+          - scrape-only
+          - analyze-only
+      company:
+        description: "Optional single company slug (e.g. midas)"
+        required: false
+        default: ""
+        type: string
+
+concurrency:
+  group: pm-intel-pipeline
+  cancel-in-progress: false
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv and Python 3.12
+        uses: astral-sh/setup-uv@v4
+        with:
+          python-version: "3.12"
+
+      - name: Install worker dependencies
+        run: uv sync --project worker --no-dev
+
+      - name: Run competitive intelligence pipeline
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODELS: ${{ secrets.OPENROUTER_MODELS || 'openrouter/free,google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free' }}
+          MAX_LLM_REQUESTS_PER_RUN: ${{ secrets.MAX_LLM_REQUESTS_PER_RUN || '40' }}
+          JINA_API_KEY: ${{ secrets.JINA_API_KEY }}
+          INPUT_MODE: ${{ inputs.mode || 'full' }}
+          INPUT_COMPANY: ${{ inputs.company || '' }}
+        run: |
+          args=()
+          if [ "$INPUT_MODE" = "scrape-only" ]; then
+            args+=("--scrape-only")
+          elif [ "$INPUT_MODE" = "analyze-only" ]; then
+            args+=("--analyze-only")
+          fi
+          if [ -n "$INPUT_COMPANY" ]; then
+            args+=("--company" "$INPUT_COMPANY")
+          fi
+          uv run --project worker python -m worker.pipeline "${args[@]}"

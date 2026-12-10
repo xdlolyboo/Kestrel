@@ -1,0 +1,27 @@
+{
+  "pythonVersion": "3.12",
+  "venvPath": "backend",
+  "venv": ".venv",
+  "extraPaths": [".", "backend", "worker"],
+  "include": ["api", "backend", "worker"],
+  "exclude": [
+    "**/node_modules",
+    "**/.venv",
+    "**/__pycache__",
+    "frontend/dist"
+  ],
+  "executionEnvironments": [
+    {
+      "root": "worker",
+      "extraPaths": [".", "worker"]
+    },
+    {
+      "root": "backend",
+      "extraPaths": [".", "backend"]
+    },
+    {
+      "root": "api",
+      "extraPaths": [".", "backend"]
+    }
+  ]
+}

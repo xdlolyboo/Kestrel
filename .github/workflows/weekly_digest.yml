@@ -1,0 +1,57 @@
+name: Weekly Executive Digest
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      sector:
+        description: "Optional single sector to generate (leave empty for all sectors)"
+        required: false
+        default: ""
+        type: choice
+        options:
+          - ""
+          - fintech
+          - gaming
+          - mobile_apps
+          - all
+
+concurrency:
+  group: kestrel-weekly-digest
+  cancel-in-progress: false
+
+jobs:
+  send-weekly-digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv and Python 3.12
+        uses: astral-sh/setup-uv@v4
+        with:
+          python-version: "3.12"
+
+      - name: Install worker dependencies
+        run: uv sync --project worker --no-dev
+
+      - name: Generate and dispatch weekly digests
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODELS: ${{ secrets.OPENROUTER_MODELS || 'openrouter/free,google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free' }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          INPUT_SECTOR: ${{ inputs.sector || '' }}
+        run: |
+          if [ -n "$INPUT_SECTOR" ]; then
+            uv run --project worker python -m worker.pipeline --digest --sector "$INPUT_SECTOR"
+          else
+            for s in fintech gaming mobile_apps all; do
+              echo "Generating weekly digest for sector: $s"
+              uv run --project worker python -m worker.pipeline --digest --sector "$s"
+            done
+          fi

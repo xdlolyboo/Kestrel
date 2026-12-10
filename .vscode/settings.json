@@ -1,0 +1,9 @@
+{
+    "r.lsp.promptToInstall": false,
+    "python.defaultInterpreterPath": "${workspaceFolder}/backend/.venv/bin/python",
+    "python.analysis.extraPaths": [
+        "${workspaceFolder}",
+        "${workspaceFolder}/backend",
+        "${workspaceFolder}/worker"
+    ]
+}

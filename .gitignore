@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Tooling / Vercel / FastAPI Cloud / Local Data
+.vercel/
+.fastapicloud/
+.DS_Store
+*.log
+*.pem
+*.key
+data/
