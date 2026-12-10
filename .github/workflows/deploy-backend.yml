@@ -25,7 +25,7 @@ jobs:
           python-version: "3.12"
 
       - name: Deploy backend to FastAPI Cloud
-        run: uv run --with "fastapi[standard]" fastapi deploy backend
+        run: uv run --with "fastapi[standard]" fastapi deploy
         env:
           FASTAPI_CLOUD_TOKEN: ${{ secrets.FASTAPI_CLOUD_TOKEN }}
           FASTAPI_CLOUD_APP_ID: ${{ secrets.FASTAPI_CLOUD_APP_ID }}
