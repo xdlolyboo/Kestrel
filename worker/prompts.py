@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
-_MAX_ITEM_CONTENT_CHARS = 1200
-_MAX_ITEMS_PER_BATCH = 45
+_MAX_ITEM_CONTENT_CHARS = 800
+_MAX_ITEMS_PER_BATCH = 30
 
 _ANALYSIS_SYSTEM_PROMPT = """Sen Türkiye ve global (ABD, Avrupa, İsrail, Çin/Singapur, Vietnam, Japonya/Güney Kore, Latin Amerika) fintech, mobil oyun ve tüketici/AI mobil uygulama pazarlarını yakından takip eden kıdemli bir Ürün Yöneticisi (Senior PM) ve Rekabet İstihbaratı Analistisin.
 

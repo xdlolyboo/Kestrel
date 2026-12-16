@@ -42,6 +42,7 @@ jobs:
         uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
+          enable-cache: false
 
       - name: Install worker dependencies
         run: uv sync --project worker --frozen --no-dev
@@ -51,7 +52,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          OPENROUTER_MODELS: ${{ secrets.OPENROUTER_MODELS || 'openrouter/free,google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free' }}
+          OPENROUTER_MODELS: ${{ secrets.OPENROUTER_MODELS || 'google/gemma-4-26b-a4b-it:free,google/gemma-4-31b-it:free,openrouter/free' }}
           MAX_LLM_REQUESTS_PER_RUN: ${{ secrets.MAX_LLM_REQUESTS_PER_RUN || '25' }}
           JINA_API_KEY: ${{ secrets.JINA_API_KEY }}
           INPUT_MODE: ${{ inputs.mode || 'full' }}

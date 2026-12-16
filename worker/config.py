@@ -73,9 +73,9 @@ class WorkerSettings(_BaseSettings):  # type: ignore[misc, valid-type]
         return cleaned
     openrouter_api_key: str = ""
     openrouter_models: str = (
-        "openrouter/free,"
+        "google/gemma-4-26b-a4b-it:free,"
         "google/gemma-4-31b-it:free,"
-        "google/gemma-4-26b-a4b-it:free"
+        "openrouter/free"
     )
     max_llm_requests_per_run: int = 25
     jina_api_key: str = ""

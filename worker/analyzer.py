@@ -36,9 +36,9 @@ logger = logging.getLogger(__name__)
 
 OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
 DEFAULT_MODELS = [
-    "openrouter/free",
-    "google/gemma-4-31b-it:free",
     "google/gemma-4-26b-a4b-it:free",
+    "google/gemma-4-31b-it:free",
+    "openrouter/free",
 ]
 
 _THINK_BLOCK_RE = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
@@ -201,9 +201,11 @@ class OpenRouterClient:
         settings: WorkerSettings,
         *,
         client: httpx.Client | None = None,
-        max_retries_per_model: int = 2,
+        max_retries_per_model: int = 1,
         base_backoff_seconds: float = 1.5,
+        request_timeout_seconds: float = 60.0,
         sleep_fn: Callable[[float], None] = time.sleep,
+        monotonic_fn: Callable[[], float] = time.monotonic,
     ) -> None:
         self.api_key = (settings.openrouter_api_key or "").strip()
         self.models = settings.model_list or list(DEFAULT_MODELS)
@@ -212,7 +214,9 @@ class OpenRouterClient:
         self._client = client
         self._max_retries_per_model = max(0, max_retries_per_model)
         self._base_backoff_seconds = max(0.0, base_backoff_seconds)
+        self._request_timeout_seconds = max(1.0, float(request_timeout_seconds))
         self._sleep = sleep_fn
+        self._monotonic = monotonic_fn
         self._unavailable_models: set[str] = set()
 
     def _backoff(self, attempt: int, retry_after_header: str | None = None) -> None:
@@ -245,6 +249,27 @@ class OpenRouterClient:
             )
         )
 
+    def _read_response_with_deadline(
+        self,
+        resp: httpx.Response,
+        model_name: str,
+        deadline: float,
+    ) -> bytes:
+        """Read streamed bytes while enforcing a hard wall-clock deadline against keepalives."""
+        chunks: list[bytes] = []
+        for chunk in resp.iter_bytes():
+            if self._monotonic() > deadline:
+                raise httpx.ReadTimeout(
+                    f"OpenRouter {model_name} exceeded {self._request_timeout_seconds:.0f}s wall-clock deadline"
+                )
+            if chunk:
+                chunks.append(chunk)
+        if self._monotonic() > deadline:
+            raise httpx.ReadTimeout(
+                f"OpenRouter {model_name} exceeded {self._request_timeout_seconds:.0f}s wall-clock deadline"
+            )
+        return b"".join(chunks)
+
     def generate_structured(
         self,
         system_prompt: str,
@@ -256,10 +281,18 @@ class OpenRouterClient:
             raise ValueError("OPENROUTER_API_KEY is missing")
 
         last_error: Exception | None = None
+        read_timeout = min(30.0, self._request_timeout_seconds)
         ctx = (
             nullcontext(self._client)
             if self._client is not None
-            else httpx.Client(timeout=45.0)
+            else httpx.Client(
+                timeout=httpx.Timeout(
+                    connect=15.0,
+                    read=read_timeout,
+                    write=15.0,
+                    pool=15.0,
+                )
+            )
         )
 
         with ctx as http:
@@ -273,8 +306,10 @@ class OpenRouterClient:
                         )
 
                     self.requests_used += 1
+                    deadline = self._monotonic() + self._request_timeout_seconds
                     try:
-                        resp = http.post(
+                        with http.stream(
+                            "POST",
                             OPENROUTER_CHAT_URL,
                             headers={
                                 "Authorization": f"Bearer {self.api_key}",
@@ -285,33 +320,40 @@ class OpenRouterClient:
                             json={
                                 "model": model_name,
                                 "temperature": 0.2,
+                                "max_tokens": 3000,
                                 "messages": [
                                     {"role": "system", "content": system_prompt},
                                     {"role": "user", "content": user_prompt},
                                 ],
                             },
-                        )
+                        ) as resp:
+                            status_code = resp.status_code
+                            retry_after = resp.headers.get("Retry-After")
+                            body_bytes = self._read_response_with_deadline(
+                                resp, model_name, deadline
+                            )
+                        body_text = body_bytes.decode("utf-8", errors="replace")
 
-                        if self._is_hard_quota_exhausted(resp.status_code, resp.text):
+                        if self._is_hard_quota_exhausted(status_code, body_text):
                             raise BudgetExceededError(
-                                f"OpenRouter quota exhausted (HTTP {resp.status_code}): {resp.text[:200]}"
+                                f"OpenRouter quota exhausted (HTTP {status_code}): {body_text[:200]}"
                             )
 
-                        if resp.status_code == 429 or resp.status_code >= 500:
+                        if status_code == 429 or status_code >= 500:
                             last_error = RuntimeError(
-                                f"OpenRouter {model_name} HTTP {resp.status_code}: {resp.text[:200]}"
+                                f"OpenRouter {model_name} HTTP {status_code}: {body_text[:200]}"
                             )
                             if attempt < self._max_retries_per_model:
-                                self._backoff(attempt, resp.headers.get("Retry-After"))
+                                self._backoff(attempt, retry_after)
                                 continue
                             break
 
-                        if resp.status_code in (401, 403):
+                        if status_code in (401, 403):
                             raise RuntimeError(
-                                f"OpenRouter authentication failed (HTTP {resp.status_code})"
+                                f"OpenRouter authentication failed (HTTP {status_code})"
                             )
 
-                        if resp.status_code == 404:
+                        if status_code == 404:
                             self._unavailable_models.add(model_name)
                             self.requests_used = max(0, self.requests_used - 1)
                             logger.warning(
@@ -319,17 +361,30 @@ class OpenRouterClient:
                                 model_name,
                             )
                             last_error = RuntimeError(
-                                f"OpenRouter {model_name} HTTP 404: {resp.text[:200]}"
+                                f"OpenRouter {model_name} HTTP 404: {body_text[:200]}"
                             )
                             break
 
-                        if resp.status_code >= 400:
+                        if status_code >= 400:
                             last_error = RuntimeError(
-                                f"OpenRouter {model_name} HTTP {resp.status_code}: {resp.text[:200]}"
+                                f"OpenRouter {model_name} HTTP {status_code}: {body_text[:200]}"
                             )
                             break
 
-                        data = resp.json()
+                        data = json.loads(body_text)
+                        if not isinstance(data, dict):
+                            raise ValueError(
+                                f"Unexpected non-object JSON payload from {model_name}"
+                            )
+                        if data.get("error"):
+                            err_msg = str(data["error"])
+                            if self._is_hard_quota_exhausted(429, err_msg):
+                                raise BudgetExceededError(
+                                    f"OpenRouter quota exhausted: {err_msg[:200]}"
+                                )
+                            raise ValueError(
+                                f"OpenRouter error payload from {model_name}: {err_msg[:200]}"
+                            )
                         choices = data.get("choices") or []
                         if not choices:
                             raise ValueError(f"Empty choices returned by {model_name}")
@@ -340,6 +395,15 @@ class OpenRouterClient:
                         validated = response_model.model_validate(payload)
                         return validated, model_name
 
+                    except httpx.TimeoutException as exc:
+                        last_error = exc
+                        logger.warning(
+                            "OpenRouter timed out for %s after %.0fs; falling back to next model: %s",
+                            model_name,
+                            self._request_timeout_seconds,
+                            exc,
+                        )
+                        break
                     except (httpx.HTTPError, ValueError, ValidationError) as exc:
                         last_error = exc
                         logger.warning(

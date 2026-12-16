@@ -10,7 +10,7 @@ import httpx
 from worker.scrapers import DEFAULT_TIMEOUT, create_http_client
 
 APPLE_CHARTS_URL = (
-    "https://rss.applemarketingtools.com/api/v2/{country}/apps/{chart}/{limit}/apps.json"
+    "https://rss.marketingtools.apple.com/api/v2/{country}/apps/{chart}/{limit}/apps.json"
 )
 
 

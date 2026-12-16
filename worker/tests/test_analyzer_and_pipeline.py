@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -721,3 +722,66 @@ def test_pipeline_partial_status_when_fetched_items_deduped_and_minor_error(
     assert summary["status"] == "partial"
     assert summary["items_fetched"] == 120
     assert summary["items_inserted"] == 0
+
+
+def test_openrouter_client_enforces_wall_clock_deadline_and_falls_back() -> None:
+    """OpenRouterClient aborts keepalive-stalled streams past wall-clock deadline and falls back."""
+    attempted_models: list[str] = []
+    clock = {"now": 0.0}
+
+    def fake_monotonic() -> float:
+        return clock["now"]
+
+    class SlowKeepaliveStream(httpx.SyncByteStream):
+        def __iter__(self) -> Iterator[bytes]:
+            yield b"   "
+            clock["now"] += 75.0
+            yield b"   "
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode("utf-8"))
+        model = body["model"]
+        attempted_models.append(model)
+        if model == "slow/model:free":
+            return httpx.Response(200, stream=SlowKeepaliveStream())
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "message": {
+                            "content": json.dumps(
+                                _sample_insight_payload(["id-1"]), ensure_ascii=False
+                            )
+                        }
+                    }
+                ]
+            },
+        )
+
+    settings = WorkerSettings(
+        openrouter_api_key="sk-or-test-key",
+        openrouter_models="slow/model:free,google/gemma-4-26b-a4b-it:free",
+        max_llm_requests_per_run=5,
+    )
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        client = OpenRouterClient(
+            settings,
+            client=http,
+            max_retries_per_model=1,
+            base_backoff_seconds=0.0,
+            request_timeout_seconds=60.0,
+            sleep_fn=lambda _: None,
+            monotonic_fn=fake_monotonic,
+        )
+        parsed, model_used = client.generate_structured(
+            "sys", "usr", BatchAnalysisResponse
+        )
+
+    assert model_used == "google/gemma-4-26b-a4b-it:free"
+    assert attempted_models == [
+        "slow/model:free",
+        "google/gemma-4-26b-a4b-it:free",
+    ]
+    assert client.requests_used == 2
+    assert len(parsed.insights) == 1
