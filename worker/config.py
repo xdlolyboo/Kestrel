@@ -73,8 +73,9 @@ class WorkerSettings(_BaseSettings):  # type: ignore[misc, valid-type]
         return cleaned
     openrouter_api_key: str = ""
     openrouter_models: str = (
+        "nvidia/nemotron-3.5-lightning:free,"
+        "z-ai/glm-5.3:free,"
         "google/gemma-4-26b-a4b-it:free,"
-        "google/gemma-4-31b-it:free,"
         "openrouter/free"
     )
     max_llm_requests_per_run: int = 25

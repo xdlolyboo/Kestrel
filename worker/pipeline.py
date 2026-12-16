@@ -558,6 +558,7 @@ def run_pipeline(args: argparse.Namespace) -> int:
     errors: list[str] = []
     digest_record: dict[str, Any] | None = None
     fatal_error = False
+    interrupted = False
 
     try:
         cfg = _load_competitors_config(args.config)
@@ -624,6 +625,11 @@ def run_pipeline(args: argparse.Namespace) -> int:
             llm_requests_used += digest_llm_used
             errors.extend(digest_errors)
 
+    except KeyboardInterrupt:
+        fatal_error = True
+        interrupted = True
+        errors.append("pipeline:interrupted: KeyboardInterrupt")
+        logger.warning("Pipeline interrupted by user (KeyboardInterrupt)")
     except Exception as exc:
         fatal_error = True
         errors.append(f"pipeline:fatal: {exc}")
@@ -671,7 +677,7 @@ def run_pipeline(args: argparse.Namespace) -> int:
         digest_record=digest_record,
         errors=errors,
     )
-    return 1 if status == "failed" else 0
+    return 130 if interrupted else (1 if status == "failed" else 0)
 
 
 def main(argv: list[str] | None = None) -> int:

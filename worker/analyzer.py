@@ -36,8 +36,9 @@ logger = logging.getLogger(__name__)
 
 OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
 DEFAULT_MODELS = [
+    "nvidia/nemotron-3.5-lightning:free",
+    "z-ai/glm-5.3:free",
     "google/gemma-4-26b-a4b-it:free",
-    "google/gemma-4-31b-it:free",
     "openrouter/free",
 ]
 
@@ -201,9 +202,10 @@ class OpenRouterClient:
         settings: WorkerSettings,
         *,
         client: httpx.Client | None = None,
-        max_retries_per_model: int = 1,
+        max_retries_per_model: int = 0,
         base_backoff_seconds: float = 1.5,
         request_timeout_seconds: float = 60.0,
+        model_cooldown_seconds: float = 180.0,
         sleep_fn: Callable[[float], None] = time.sleep,
         monotonic_fn: Callable[[], float] = time.monotonic,
     ) -> None:
@@ -215,9 +217,11 @@ class OpenRouterClient:
         self._max_retries_per_model = max(0, max_retries_per_model)
         self._base_backoff_seconds = max(0.0, base_backoff_seconds)
         self._request_timeout_seconds = max(1.0, float(request_timeout_seconds))
+        self._model_cooldown_seconds = max(0.0, float(model_cooldown_seconds))
         self._sleep = sleep_fn
         self._monotonic = monotonic_fn
         self._unavailable_models: set[str] = set()
+        self._cooldown_until: dict[str, float] = {}
 
     def _backoff(self, attempt: int, retry_after_header: str | None = None) -> None:
         if self._base_backoff_seconds <= 0:
@@ -248,6 +252,28 @@ class OpenRouterClient:
                 "quota exceeded",
             )
         )
+
+    def _ordered_candidate_models(self) -> list[str]:
+        """Return available models with healthy ones first and cooled-down ones last."""
+        now = self._monotonic()
+        ready: list[str] = []
+        cooled: list[tuple[float, str]] = []
+        for model_name in self.models:
+            if model_name in self._unavailable_models:
+                continue
+            until = self._cooldown_until.get(model_name, 0.0)
+            if until > now:
+                cooled.append((until, model_name))
+            else:
+                ready.append(model_name)
+        cooled.sort(key=lambda pair: pair[0])
+        return ready + [m for _, m in cooled]
+
+    def _mark_model_cooldown(self, model_name: str) -> None:
+        if self._model_cooldown_seconds > 0:
+            self._cooldown_until[model_name] = (
+                self._monotonic() + self._model_cooldown_seconds
+            )
 
     def _read_response_with_deadline(
         self,
@@ -296,9 +322,7 @@ class OpenRouterClient:
         )
 
         with ctx as http:
-            for model_name in self.models:
-                if model_name in self._unavailable_models:
-                    continue
+            for model_name in self._ordered_candidate_models():
                 for attempt in range(self._max_retries_per_model + 1):
                     if self.requests_used >= self.max_requests:
                         raise BudgetExceededError(
@@ -320,7 +344,8 @@ class OpenRouterClient:
                             json={
                                 "model": model_name,
                                 "temperature": 0.2,
-                                "max_tokens": 3000,
+                                "max_tokens": 4096,
+                                "reasoning": {"effort": "low", "exclude": True},
                                 "messages": [
                                     {"role": "system", "content": system_prompt},
                                     {"role": "user", "content": user_prompt},
@@ -346,6 +371,7 @@ class OpenRouterClient:
                             if attempt < self._max_retries_per_model:
                                 self._backoff(attempt, retry_after)
                                 continue
+                            self._mark_model_cooldown(model_name)
                             break
 
                         if status_code in (401, 403):
@@ -388,15 +414,30 @@ class OpenRouterClient:
                         choices = data.get("choices") or []
                         if not choices:
                             raise ValueError(f"Empty choices returned by {model_name}")
+                        routed_model = str(data.get("model") or model_name)
+                        finish_reason = choices[0].get("finish_reason")
                         content = str(
                             (choices[0].get("message") or {}).get("content") or ""
                         )
+                        if not content.strip():
+                            raise ValueError(
+                                f"Empty LLM response text (routed={routed_model}, finish_reason={finish_reason})"
+                            )
                         payload = extract_json_payload(content)
                         validated = response_model.model_validate(payload)
+                        self._cooldown_until.pop(model_name, None)
+                        logger.info(
+                            "OpenRouter synthesis succeeded: model=%s routed=%s used=%d/%d",
+                            model_name,
+                            routed_model,
+                            self.requests_used,
+                            self.max_requests,
+                        )
                         return validated, model_name
 
                     except httpx.TimeoutException as exc:
                         last_error = exc
+                        self._mark_model_cooldown(model_name)
                         logger.warning(
                             "OpenRouter timed out for %s after %.0fs; falling back to next model: %s",
                             model_name,

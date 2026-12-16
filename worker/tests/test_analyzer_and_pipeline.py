@@ -785,3 +785,63 @@ def test_openrouter_client_enforces_wall_clock_deadline_and_falls_back() -> None
     ]
     assert client.requests_used == 2
     assert len(parsed.insights) == 1
+
+
+def test_openrouter_client_cools_down_rate_limited_model_across_batches() -> None:
+    """OpenRouterClient deprioritizes 429'd models for cooldown window across subsequent calls."""
+    attempted_models: list[str] = []
+    clock = {"now": 0.0}
+
+    def fake_monotonic() -> float:
+        return clock["now"]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode("utf-8"))
+        model = body["model"]
+        attempted_models.append(model)
+        assert body["reasoning"] == {"effort": "low", "exclude": True}
+        if model == "rate-limited/model:free":
+            return httpx.Response(429, json={"error": {"message": "Upstream busy"}})
+        return httpx.Response(
+            200,
+            json={
+                "model": model,
+                "choices": [
+                    {
+                        "message": {
+                            "content": json.dumps(
+                                _sample_insight_payload(["id-1"]), ensure_ascii=False
+                            )
+                        }
+                    }
+                ],
+            },
+        )
+
+    settings = WorkerSettings(
+        openrouter_api_key="sk-or-test-key",
+        openrouter_models="rate-limited/model:free,healthy/model:free",
+        max_llm_requests_per_run=10,
+    )
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        client = OpenRouterClient(
+            settings,
+            client=http,
+            max_retries_per_model=0,
+            base_backoff_seconds=0.0,
+            model_cooldown_seconds=180.0,
+            sleep_fn=lambda _: None,
+            monotonic_fn=fake_monotonic,
+        )
+        _, model_1 = client.generate_structured("sys", "u1", BatchAnalysisResponse)
+        clock["now"] += 15.0
+        _, model_2 = client.generate_structured("sys", "u2", BatchAnalysisResponse)
+
+    assert model_1 == "healthy/model:free"
+    assert model_2 == "healthy/model:free"
+    assert attempted_models == [
+        "rate-limited/model:free",
+        "healthy/model:free",
+        "healthy/model:free",
+    ]
+    assert client.requests_used == 3
