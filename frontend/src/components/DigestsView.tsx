@@ -220,7 +220,9 @@ export function DigestsView({
                       >
                         <div>
                           <div className="flex flex-wrap items-center justify-between gap-1.5">
-                            {hl.company_slug ? (
+                            {hl.company_slug &&
+                            hl.company_slug !== 'regulatory' &&
+                            hl.company_slug !== 'sector_radar' ? (
                               <button
                                 type="button"
                                 onClick={() => onOpenCompany(hl.company_slug!)}

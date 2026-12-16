@@ -535,6 +535,17 @@ def run_pipeline(args: argparse.Namespace) -> int:
     run_analyze = not args.scrape_only and not digest_only
     run_digest = bool(args.digest)
 
+    if hasattr(repo, "fail_stale_running_runs"):
+        try:
+            stale_cleaned = repo.fail_stale_running_runs(max_age_minutes=60)
+            if stale_cleaned:
+                logger.warning(
+                    "Marked %s stale running pipeline_runs as failed before starting new run",
+                    stale_cleaned,
+                )
+        except Exception:
+            logger.exception("Failed to clean up stale running pipeline_runs")
+
     run_type = "weekly_digest" if digest_only else "scrape_and_analyze"
     run_record = repo.create_pipeline_run(run_type)
     run_id = str(run_record["id"]) if isinstance(run_record, dict) else str(run_record)
@@ -619,7 +630,10 @@ def run_pipeline(args: argparse.Namespace) -> int:
         logger.exception("Unhandled error in pipeline execution")
 
     made_progress = (
-        items_inserted > 0 or insights_created > 0 or digest_record is not None
+        items_fetched > 0
+        or items_inserted > 0
+        or insights_created > 0
+        or digest_record is not None
     )
     if fatal_error:
         status = "failed"

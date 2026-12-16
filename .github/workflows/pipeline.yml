@@ -2,7 +2,8 @@ name: Competitive Intelligence Pipeline
 
 on:
   schedule:
-    - cron: "0 6,18 * * *"
+    # Once daily at 06:00 UTC (09:00 TR) to stay comfortably within OpenRouter free-tier daily quota (50 req/day)
+    - cron: "0 6 * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -20,6 +21,9 @@ on:
         default: ""
         type: string
 
+permissions:
+  contents: read
+
 concurrency:
   group: pm-intel-pipeline
   cancel-in-progress: false
@@ -30,15 +34,17 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
+        env:
+          GIT_DEFAULT_HASH: sha256
 
       - name: Install uv and Python 3.12
-        uses: astral-sh/setup-uv@v4
+        uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
 
       - name: Install worker dependencies
-        run: uv sync --project worker --no-dev
+        run: uv sync --project worker --frozen --no-dev
 
       - name: Run competitive intelligence pipeline
         env:
@@ -46,11 +52,15 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           OPENROUTER_MODELS: ${{ secrets.OPENROUTER_MODELS || 'openrouter/free,google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free' }}
-          MAX_LLM_REQUESTS_PER_RUN: ${{ secrets.MAX_LLM_REQUESTS_PER_RUN || '40' }}
+          MAX_LLM_REQUESTS_PER_RUN: ${{ secrets.MAX_LLM_REQUESTS_PER_RUN || '25' }}
           JINA_API_KEY: ${{ secrets.JINA_API_KEY }}
           INPUT_MODE: ${{ inputs.mode || 'full' }}
           INPUT_COMPANY: ${{ inputs.company || '' }}
         run: |
+          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
+            echo "::notice::Skipping pipeline: SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY GitHub Actions secret is not configured."
+            exit 0
+          fi
           args=()
           if [ "$INPUT_MODE" = "scrape-only" ]; then
             args+=("--scrape-only")
@@ -60,4 +70,4 @@ jobs:
           if [ -n "$INPUT_COMPANY" ]; then
             args+=("--company" "$INPUT_COMPANY")
           fi
-          uv run --project worker python -m worker.pipeline "${args[@]}"
+          uv run --project worker --no-sync python -m worker.pipeline "${args[@]}"

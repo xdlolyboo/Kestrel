@@ -925,3 +925,36 @@ def test_news_rss_company_feeds_and_sector_fallback_with_keywords() -> None:
     assert sector_item["title"] == "PaywallKit — iOS Subscription Testing"
     assert sector_item["metadata"]["sector"] == "mobile_apps"
     assert sector_item["metadata"]["region"] == "global"
+
+
+def test_jina_reader_rejects_upstream_404_warning_body() -> None:
+    """fetch_jina_markdown / diff_and_store_page reject HTTP 200 Jina responses with 4xx/5xx warnings."""
+    import pytest
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            text=(
+                "Title: Page Not Found\n"
+                "URL Source: https://example.com/missing\n"
+                "Warning: Target URL returned error 404: Not Found\n"
+                "Markdown Content:\n404"
+            ),
+        )
+
+    repo = InMemoryRepository()
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        with pytest.raises(RuntimeError, match="Jina upstream error"):
+            diff_and_store_page(
+                page_key="example:pricing",
+                page_url="https://example.com/missing",
+                page_type="pricing",
+                company_id=None,
+                source_name="Example Web",
+                title="Example",
+                item_type="page_diff",
+                repo=repo,
+                client=client,
+            )
+
+    assert repo.page_snapshots == []

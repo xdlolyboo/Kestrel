@@ -77,7 +77,7 @@ class WorkerSettings(_BaseSettings):  # type: ignore[misc, valid-type]
         "google/gemma-4-31b-it:free,"
         "google/gemma-4-26b-a4b-it:free"
     )
-    max_llm_requests_per_run: int = 40
+    max_llm_requests_per_run: int = 25
     jina_api_key: str = ""
     slack_webhook_url: str = ""
     discord_webhook_url: str = ""

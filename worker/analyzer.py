@@ -20,6 +20,7 @@ from worker.prompts import (
     build_company_batch_prompt,
     build_regulatory_prompt,
     build_sector_radar_prompt,
+    is_anomaly_flagged,
 )
 from worker.schemas import (
     BatchAnalysisResponse,
@@ -132,7 +133,7 @@ def _make_excerpt(text: str, max_len: int = 240) -> str:
 def _rank_fallback_item(item: dict[str, Any]) -> tuple[int, str]:
     meta = item.get("metadata") or {}
     itype = item.get("item_type")
-    if meta.get("anomaly"):
+    if is_anomaly_flagged(meta):
         rank = 0
     elif itype in ("release_note", "page_diff", "regulatory"):
         rank = 1
@@ -214,11 +215,35 @@ class OpenRouterClient:
         self._sleep = sleep_fn
         self._unavailable_models: set[str] = set()
 
-    def _backoff(self, attempt: int) -> None:
+    def _backoff(self, attempt: int, retry_after_header: str | None = None) -> None:
         if self._base_backoff_seconds <= 0:
             return
         delay = self._base_backoff_seconds * (2**attempt) + random.uniform(0.0, 0.5)
+        if retry_after_header:
+            try:
+                parsed = float(retry_after_header.strip())
+                if parsed > 0:
+                    delay = max(delay, min(parsed, 15.0))
+            except ValueError:
+                pass
         self._sleep(delay)
+
+    @staticmethod
+    def _is_hard_quota_exhausted(status_code: int, body_text: str) -> bool:
+        if status_code == 402:
+            return True
+        if status_code != 429:
+            return False
+        lowered = body_text.lower()
+        return any(
+            marker in lowered
+            for marker in (
+                "free-models-per-day",
+                "daily limit",
+                "insufficient credits",
+                "quota exceeded",
+            )
+        )
 
     def generate_structured(
         self,
@@ -267,12 +292,17 @@ class OpenRouterClient:
                             },
                         )
 
+                        if self._is_hard_quota_exhausted(resp.status_code, resp.text):
+                            raise BudgetExceededError(
+                                f"OpenRouter quota exhausted (HTTP {resp.status_code}): {resp.text[:200]}"
+                            )
+
                         if resp.status_code == 429 or resp.status_code >= 500:
                             last_error = RuntimeError(
                                 f"OpenRouter {model_name} HTTP {resp.status_code}: {resp.text[:200]}"
                             )
                             if attempt < self._max_retries_per_model:
-                                self._backoff(attempt)
+                                self._backoff(attempt, resp.headers.get("Retry-After"))
                                 continue
                             break
 
@@ -364,7 +394,7 @@ class MockAnalyzer:
                 correlated_version = str(meta["version"])
             if rating_delta is None and isinstance(meta.get("rating_delta"), (int, float)):
                 rating_delta = round(float(meta["rating_delta"]), 2)
-            if meta.get("anomaly"):
+            if is_anomaly_flagged(meta):
                 has_anomaly = True
 
         low_reviews = [

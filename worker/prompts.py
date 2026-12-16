@@ -142,6 +142,18 @@ def _format_metadata(meta: dict[str, Any]) -> str:
     return ", ".join(parts) if parts else "yok"
 
 
+def is_anomaly_flagged(meta: dict[str, Any] | None) -> bool:
+    """Return True when metadata signals a genuine store or soft-launch anomaly."""
+    if not isinstance(meta, dict):
+        return False
+    anomaly = meta.get("anomaly")
+    if isinstance(anomaly, bool):
+        return anomaly
+    if isinstance(anomaly, dict):
+        return bool(anomaly.get("rating_drop_alert") or anomaly.get("silent_update"))
+    return False
+
+
 def _format_raw_item(item: dict[str, Any]) -> str:
     meta = dict(item.get("metadata") or {})
     item_id = str(item.get("id") or "")
@@ -160,7 +172,7 @@ def _format_raw_item(item: dict[str, Any]) -> str:
             tag = " [1-3★ ŞİKAYET]"
         elif isinstance(rating, (int, float)) and rating >= 4:
             tag = " [4-5★ ÖVGÜ]"
-    elif meta.get("anomaly"):
+    elif is_anomaly_flagged(meta):
         tag = " [ANOMALİ TESPİT EDİLDİ]"
 
     return (
@@ -179,7 +191,7 @@ def _prioritize_items(raw_items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     def _priority(item: dict[str, Any]) -> tuple[int, str]:
         meta = item.get("metadata") or {}
         itype = item.get("item_type")
-        if meta.get("anomaly"):
+        if is_anomaly_flagged(meta):
             rank = 0
         elif itype in ("release_note", "page_diff", "regulatory"):
             rank = 1
@@ -349,4 +361,5 @@ __all__ = [
     "build_regulatory_prompt",
     "build_sector_radar_prompt",
     "build_weekly_digest_prompt",
+    "is_anomaly_flagged",
 ]

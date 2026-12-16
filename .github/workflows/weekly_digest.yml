@@ -2,7 +2,8 @@ name: Weekly Executive Digest
 
 on:
   schedule:
-    - cron: "0 5 * * 1"
+    # Sunday 20:00 UTC (23:00 TR) so it uses Sunday's remaining free-tier quota and leaves Monday morning fresh
+    - cron: "0 20 * * 0"
   workflow_dispatch:
     inputs:
       sector:
@@ -17,6 +18,9 @@ on:
           - mobile_apps
           - all
 
+permissions:
+  contents: read
+
 concurrency:
   group: kestrel-weekly-digest
   cancel-in-progress: false
@@ -27,15 +31,17 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
+        env:
+          GIT_DEFAULT_HASH: sha256
 
       - name: Install uv and Python 3.12
-        uses: astral-sh/setup-uv@v4
+        uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
 
       - name: Install worker dependencies
-        run: uv sync --project worker --no-dev
+        run: uv sync --project worker --frozen --no-dev
 
       - name: Generate and dispatch weekly digests
         env:
@@ -43,15 +49,20 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           OPENROUTER_MODELS: ${{ secrets.OPENROUTER_MODELS || 'openrouter/free,google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free' }}
+          MAX_LLM_REQUESTS_PER_RUN: ${{ secrets.MAX_LLM_REQUESTS_PER_RUN || '12' }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           INPUT_SECTOR: ${{ inputs.sector || '' }}
         run: |
+          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
+            echo "::notice::Skipping weekly digest: SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY GitHub Actions secret is not configured."
+            exit 0
+          fi
           if [ -n "$INPUT_SECTOR" ]; then
-            uv run --project worker python -m worker.pipeline --digest --sector "$INPUT_SECTOR"
+            uv run --project worker --no-sync python -m worker.pipeline --digest --sector "$INPUT_SECTOR"
           else
             for s in fintech gaming mobile_apps all; do
               echo "Generating weekly digest for sector: $s"
-              uv run --project worker python -m worker.pipeline --digest --sector "$s"
+              uv run --project worker --no-sync python -m worker.pipeline --digest --sector "$s"
             done
           fi

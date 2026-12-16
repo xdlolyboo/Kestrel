@@ -164,6 +164,13 @@ def send_discord_webhook(
         return False
 
 
+_SECTOR_RADAR_NAMES: dict[str, str] = {
+    "fintech": "Fintech Ekosistem Radarı",
+    "gaming": "Mobil Oyun Ekosistem Radarı",
+    "mobile_apps": "Mobil Uygulama & Platform Radarı",
+}
+
+
 def _enrich_insights_with_companies(
     insights: list[dict[str, Any]], companies: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
@@ -176,9 +183,21 @@ def _enrich_insights_with_companies(
         if company:
             copy.setdefault("company_slug", company.get("slug") or "unknown")
             copy.setdefault("company_name", company.get("name") or "Rakip")
-        else:
+        elif ins.get("signal_type") == "regulatory":
             copy.setdefault("company_slug", "regulatory")
-            copy.setdefault("company_name", "Regülasyon Radarı")
+            copy.setdefault("company_name", "BDDK / TCMB Radarı")
+        else:
+            inferred_sector: str | None = None
+            for snippet in ins.get("evidence_snippets") or []:
+                if isinstance(snippet, dict) and snippet.get("sector") in _SECTOR_RADAR_NAMES:
+                    inferred_sector = str(snippet["sector"])
+                    break
+            if inferred_sector:
+                copy.setdefault("company_slug", "sector_radar")
+                copy.setdefault("company_name", _SECTOR_RADAR_NAMES[inferred_sector])
+            else:
+                copy.setdefault("company_slug", "regulatory")
+                copy.setdefault("company_name", "Regülasyon Radarı")
         enriched.append(copy)
     return enriched
 

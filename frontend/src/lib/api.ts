@@ -17,14 +17,14 @@ const RAW_BASE = import.meta.env.VITE_API_BASE_URL as string | undefined;
 const API_BASE = (RAW_BASE && RAW_BASE.trim() ? RAW_BASE.trim() : '/api').replace(/\/+$/, '');
 
 const MAX_CACHE_ENTRIES = 120;
-const FEED_STALE_MS = 30_000;
-const STATS_SUMMARY_STALE_MS = 30_000;
-const HEALTH_STALE_MS = 30_000;
-const COMPANIES_STALE_MS = 60_000;
-const DIGESTS_STALE_MS = 60_000;
-const COMPANY_SNAPSHOTS_STALE_MS = 60_000;
-const PIPELINE_HEALTH_STALE_MS = 10_000;
-const INSIGHT_DETAIL_STALE_MS = 60_000;
+const FEED_STALE_MS = 120_000;
+const STATS_SUMMARY_STALE_MS = 120_000;
+const HEALTH_STALE_MS = 120_000;
+const COMPANIES_STALE_MS = 300_000;
+const DIGESTS_STALE_MS = 300_000;
+const COMPANY_SNAPSHOTS_STALE_MS = 300_000;
+const PIPELINE_HEALTH_STALE_MS = 30_000;
+const INSIGHT_DETAIL_STALE_MS = 300_000;
 
 interface CacheEntry {
   data: unknown;

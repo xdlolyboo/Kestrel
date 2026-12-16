@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -204,19 +205,45 @@ def collect_news_items(
                     if _add_item(item):
                         company_rss_count += 1
 
-        for feed in sector_feeds or []:
-            if feed.get("type") != "rss":
-                continue
+        rss_sector_feeds = [
+            feed
+            for feed in (sector_feeds or [])
+            if feed.get("type") == "rss" and str(feed.get("url") or "").strip()
+        ]
+
+        def _fetch_one_sector_feed(
+            feed: dict[str, Any],
+        ) -> tuple[dict[str, Any], list[dict[str, Any]] | None, str | None]:
             feed_url = str(feed.get("url") or "").strip()
             feed_name = str(feed.get("name") or "Sector RSS")
-            if not feed_url:
-                continue
             try:
-                resp = http.get(feed_url, timeout=DEFAULT_TIMEOUT)
-                resp.raise_for_status()
-                entries = parse_rss_entries(resp.text)
+                if client is not None:
+                    resp = http.get(feed_url, timeout=DEFAULT_TIMEOUT)
+                    resp.raise_for_status()
+                    return feed, parse_rss_entries(resp.text), None
+                with create_http_client(DEFAULT_TIMEOUT) as worker_http:
+                    resp = worker_http.get(feed_url, timeout=DEFAULT_TIMEOUT)
+                    resp.raise_for_status()
+                    return feed, parse_rss_entries(resp.text), None
             except Exception as exc:
-                errors.append(f"sector_rss:{feed_name}: {exc}")
+                return feed, None, f"sector_rss:{feed_name}: {exc}"
+
+        if client is not None or len(rss_sector_feeds) <= 1:
+            fetched_sector_feeds = [
+                _fetch_one_sector_feed(feed) for feed in rss_sector_feeds
+            ]
+        else:
+            with ThreadPoolExecutor(max_workers=6) as pool:
+                fetched_sector_feeds = list(
+                    pool.map(_fetch_one_sector_feed, rss_sector_feeds)
+                )
+
+        for feed, entries, fetch_error in fetched_sector_feeds:
+            feed_url = str(feed.get("url") or "").strip()
+            feed_name = str(feed.get("name") or "Sector RSS")
+            if fetch_error is not None or entries is None:
+                if fetch_error:
+                    errors.append(fetch_error)
                 continue
 
             feed_sector = feed.get("sector")

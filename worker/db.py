@@ -59,6 +59,26 @@ def _normalize_company_payload(company: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _insight_matches_sector(
+    insight: dict[str, Any],
+    sector: str,
+    sector_by_company_id: dict[str, str | None],
+) -> bool:
+    """Return True when an insight belongs to the requested sector (including radar & regulatory)."""
+    cid = insight.get("company_id")
+    if cid:
+        return sector_by_company_id.get(str(cid)) == sector
+    if insight.get("signal_type") == "regulatory":
+        return sector == "fintech"
+    raw_sector = insight.get("sector")
+    if isinstance(raw_sector, str) and raw_sector == sector:
+        return True
+    for snippet in insight.get("evidence_snippets") or []:
+        if isinstance(snippet, dict) and snippet.get("sector") == sector:
+            return True
+    return False
+
+
 def _normalize_raw_item(item: dict[str, Any], now_iso: str) -> dict[str, Any]:
     """Ensure required defaults and UUID id on a raw_items row."""
     pub = item.get("published_at")
@@ -130,6 +150,8 @@ class Repository(Protocol):
     def finish_pipeline_run(
         self, run_id: str, status: str, stats: dict[str, Any]
     ) -> dict[str, Any]: ...
+
+    def fail_stale_running_runs(self, max_age_minutes: int = 60) -> int: ...
 
 
 class InMemoryRepository:
@@ -314,15 +336,17 @@ class InMemoryRepository:
         self, days: int = 7, sector: str | None = None
     ) -> list[dict[str, Any]]:
         cutoff = datetime.now(UTC) - timedelta(days=days)
+        sector_by_id = {
+            str(cid): comp.get("sector") for cid, comp in self.companies.items()
+        }
         results: list[dict[str, Any]] = []
         for ins in self.insights:
             if _parse_iso_dt(ins.get("created_at")) < cutoff:
                 continue
-            if sector is not None:
-                cid = ins.get("company_id")
-                company = self.companies.get(cid) if cid else None
-                if not company or company.get("sector") != sector:
-                    continue
+            if sector is not None and not _insight_matches_sector(
+                ins, sector, sector_by_id
+            ):
+                continue
             results.append(deepcopy(ins))
         results.sort(key=lambda r: _parse_iso_dt(r.get("created_at")), reverse=True)
         return results
@@ -405,6 +429,24 @@ class InMemoryRepository:
             }
         )
         return deepcopy(row)
+
+    def fail_stale_running_runs(self, max_age_minutes: int = 60) -> int:
+        cutoff = datetime.now(UTC) - timedelta(minutes=max_age_minutes)
+        now_iso = _utc_now_iso()
+        cleaned = 0
+        for row in self.pipeline_runs.values():
+            if row.get("status") != "running":
+                continue
+            if _parse_iso_dt(row.get("started_at")) < cutoff:
+                row["status"] = "failed"
+                row["finished_at"] = now_iso
+                errors = list(row.get("errors") or [])
+                errors.append(
+                    "Marked failed automatically: stale running session exceeded timeout"
+                )
+                row["errors"] = errors
+                cleaned += 1
+        return cleaned
 
 
 class SupabaseRepository:
@@ -638,11 +680,9 @@ class SupabaseRepository:
         if sector is None:
             return rows
         companies = self.list_companies(enabled_only=False)
-        sector_by_id = {c["id"]: c.get("sector") for c in companies}
+        sector_by_id = {str(c["id"]): c.get("sector") for c in companies}
         return [
-            r
-            for r in rows
-            if r.get("company_id") and sector_by_id.get(r["company_id"]) == sector
+            r for r in rows if _insight_matches_sector(r, sector, sector_by_id)
         ]
 
     def upsert_weekly_digest(self, digest: dict[str, Any]) -> dict[str, Any]:
@@ -706,6 +746,41 @@ class SupabaseRepository:
         )
         rows = resp.data or []
         return rows[0] if rows else {"id": run_id, **payload}
+
+    def fail_stale_running_runs(self, max_age_minutes: int = 60) -> int:
+        cutoff = (datetime.now(UTC) - timedelta(minutes=max_age_minutes)).isoformat()
+        now_iso = _utc_now_iso()
+        resp = (
+            self._client.table("pipeline_runs")
+            .select("id,errors")
+            .eq("status", "running")
+            .lt("started_at", cutoff)
+            .execute()
+        )
+        stale_rows = list(resp.data or [])
+        cleaned = 0
+        for row in stale_rows:
+            rid = row.get("id")
+            if not rid:
+                continue
+            errors = list(row.get("errors") or [])
+            errors.append(
+                "Marked failed automatically: stale running session exceeded timeout"
+            )
+            (
+                self._client.table("pipeline_runs")
+                .update(
+                    {
+                        "status": "failed",
+                        "finished_at": now_iso,
+                        "errors": errors,
+                    }
+                )
+                .eq("id", rid)
+                .execute()
+            )
+            cleaned += 1
+        return cleaned
 
 
 def _has_valid_supabase_creds(settings: WorkerSettings) -> bool:
@@ -836,6 +911,12 @@ class LocalJsonRepository(InMemoryRepository):
         result = super().finish_pipeline_run(run_id, status, stats)
         self._save()
         return result
+
+    def fail_stale_running_runs(self, max_age_minutes: int = 60) -> int:
+        cleaned = super().fail_stale_running_runs(max_age_minutes=max_age_minutes)
+        if cleaned:
+            self._save()
+        return cleaned
 
 
 def get_repository(

@@ -27,7 +27,7 @@ from .models import (
     TargetMetric,
 )
 
-CACHE_CONTROL_HEADER = "public, max-age=15, s-maxage=120, stale-while-revalidate=300"
+CACHE_CONTROL_HEADER = "public, max-age=60, s-maxage=300, stale-while-revalidate=600"
 
 settings = get_settings()
 
@@ -172,7 +172,10 @@ def pipeline_health(
     refresh: bool = False,
 ) -> PipelineHealthResponse:
     """Return recent pipeline run execution telemetry."""
-    _apply_cache_headers(response)
+    if refresh:
+        response.headers["Cache-Control"] = "no-store"
+    else:
+        _apply_cache_headers(response)
     return repo.get_pipeline_health(limit=limit, refresh=refresh)
 
 

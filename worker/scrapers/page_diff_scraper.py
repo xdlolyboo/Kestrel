@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import difflib
 import hashlib
+import re
 from contextlib import nullcontext
 from datetime import UTC, datetime
 from typing import Any
@@ -19,6 +20,10 @@ from worker.scrapers import (
 
 JINA_READER_BASE = "https://r.jina.ai/"
 _VALID_PAGE_TYPES = {"blog", "pricing", "api_changelog", "regulatory"}
+_JINA_TARGET_ERROR_RE = re.compile(
+    r"^Warning:\s*Target URL returned error\s+([45]\d{2})\b.*$",
+    re.MULTILINE | re.IGNORECASE,
+)
 
 
 def fetch_jina_markdown(
@@ -37,7 +42,16 @@ def fetch_jina_markdown(
     with ctx as http:
         resp = http.get(jina_url, headers=headers, timeout=DEFAULT_TIMEOUT)
         resp.raise_for_status()
-        return resp.text
+        text = resp.text
+
+    # Jina Reader returns HTTP 200 even when the upstream target responded with 4xx/5xx.
+    header_probe = text[:1200]
+    warn_match = _JINA_TARGET_ERROR_RE.search(header_probe)
+    if warn_match:
+        raise RuntimeError(
+            f"Jina upstream error for {target}: {warn_match.group(0).strip()}"
+        )
+    return text
 
 
 def compute_markdown_diff(old_md: str, new_md: str, max_chars: int = 3000) -> str:

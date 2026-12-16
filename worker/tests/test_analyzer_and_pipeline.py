@@ -556,3 +556,168 @@ def test_run_analysis_partitions_regulatory_and_sector_radar_items() -> None:
     assert sector_insight["evidence_snippets"][0]["region"] == "global"
 
     assert repo.get_unprocessed_raw_items(company_id=None, only_unassigned=True) == []
+
+
+def test_is_anomaly_flagged_ignores_clean_store_snapshot_dict() -> None:
+    """Normal store anomaly metadata dict with all-False flags must not be treated as an anomaly."""
+    from worker.prompts import is_anomaly_flagged
+
+    normal_meta = {
+        "anomaly": {
+            "version_changed": False,
+            "silent_update": False,
+            "rating_delta": 0.0,
+            "rating_drop_alert": False,
+        }
+    }
+    assert is_anomaly_flagged(normal_meta) is False
+    assert is_anomaly_flagged({"anomaly": {"rating_drop_alert": True}}) is True
+    assert is_anomaly_flagged({"anomaly": {"silent_update": True}}) is True
+    assert is_anomaly_flagged({"anomaly": True}) is True
+    assert is_anomaly_flagged({"anomaly": False}) is False
+    assert is_anomaly_flagged({}) is False
+
+
+def test_openrouter_client_stops_immediately_on_daily_quota_exhaustion() -> None:
+    """OpenRouterClient raises BudgetExceededError immediately on daily free-tier exhaustion."""
+    attempts = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal attempts
+        attempts += 1
+        return httpx.Response(
+            429,
+            json={"error": {"message": "Rate limit exceeded: free-models-per-day."}},
+        )
+
+    settings = WorkerSettings(
+        openrouter_api_key="sk-or-test-key",
+        openrouter_models="openrouter/free,google/gemma-4-31b-it:free",
+        max_llm_requests_per_run=10,
+    )
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        client = OpenRouterClient(
+            settings,
+            client=http,
+            max_retries_per_model=2,
+            base_backoff_seconds=0.0,
+            sleep_fn=lambda _: None,
+        )
+        with pytest.raises(BudgetExceededError):
+            client.generate_structured("sys", "usr", BatchAnalysisResponse)
+
+    assert attempts == 1
+    assert client.requests_used == 1
+
+
+def test_fail_stale_running_runs_and_sector_recent_insights() -> None:
+    """Stale running runs are failed cleanly and sector digests include regulatory/radar insights."""
+    repo = InMemoryRepository()
+    repo.sync_companies(
+        [
+            {
+                "slug": "midas",
+                "name": "Midas",
+                "sector": "fintech",
+                "region": "tr",
+                "business_model": "b2c",
+                "enabled": True,
+            }
+        ]
+    )
+
+    old_run = repo.create_pipeline_run("scrape_and_analyze")
+    repo.pipeline_runs[old_run["id"]]["started_at"] = (
+        datetime.now(UTC) - timedelta(hours=3)
+    ).isoformat()
+    fresh_run = repo.create_pipeline_run("scrape_and_analyze")
+
+    cleaned = repo.fail_stale_running_runs(max_age_minutes=60)
+    assert cleaned == 1
+    assert repo.pipeline_runs[old_run["id"]]["status"] == "failed"
+    assert repo.pipeline_runs[old_run["id"]]["finished_at"] is not None
+    assert repo.pipeline_runs[fresh_run["id"]]["status"] == "running"
+
+    repo.insert_insights(
+        [
+            {
+                "company_id": None,
+                "title": "BDDK Duyurusu",
+                "signal_type": "regulatory",
+                "feature_summary": "Yeni KYC düzenlemesi.",
+                "target_metric": "Trust/Compliance",
+                "sentiment_breakdown": {
+                    "dominant_sentiment": "mixed",
+                    "sentiment_score": 0.5,
+                    "top_complaints": [],
+                    "top_praises": [],
+                },
+                "pm_takeaway": "KYC akışını güncelleyin.",
+                "impact_score": 4,
+                "evidence_item_ids": [],
+                "evidence_snippets": [],
+                "model_used": "mock-analyzer",
+            },
+            {
+                "company_id": None,
+                "title": "StoreKit 2 Paywall Trendi",
+                "signal_type": "monetization",
+                "feature_summary": "Abonelik dönüşümlerinde artış.",
+                "target_metric": "Monetization",
+                "sentiment_breakdown": {
+                    "dominant_sentiment": "positive",
+                    "sentiment_score": 0.7,
+                    "top_complaints": [],
+                    "top_praises": [],
+                },
+                "pm_takeaway": "Paywall deneyi planlayın.",
+                "impact_score": 4,
+                "evidence_item_ids": [],
+                "evidence_snippets": [
+                    {
+                        "item_id": "1",
+                        "item_type": "news",
+                        "source_name": "RevenueCat",
+                        "title": "Paywall report",
+                        "excerpt": "Benchmarks",
+                        "url": "https://www.revenuecat.com/blog/",
+                        "sector": "mobile_apps",
+                        "region": "global",
+                        "published_at": datetime.now(UTC).isoformat(),
+                    }
+                ],
+                "model_used": "mock-analyzer",
+            },
+        ]
+    )
+
+    fintech_recent = repo.get_recent_insights(days=7, sector="fintech")
+    assert [i["title"] for i in fintech_recent] == ["BDDK Duyurusu"]
+
+    mobile_recent = repo.get_recent_insights(days=7, sector="mobile_apps")
+    assert [i["title"] for i in mobile_recent] == ["StoreKit 2 Paywall Trendi"]
+
+
+def test_pipeline_partial_status_when_fetched_items_deduped_and_minor_error(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Scraping items that are all already deduped plus 1 non-fatal feed warning yields partial (exit 0)."""
+    repo = InMemoryRepository()
+    monkeypatch.setattr(
+        pipeline_mod,
+        "get_repository",
+        lambda dry_run=False, settings=None: repo,
+    )
+    monkeypatch.setattr(
+        pipeline_mod,
+        "_run_scrapers",
+        lambda **_kwargs: (120, 0, {"google_news": 120}, ["sector_rss:FlakyFeed: HTTP 503"]),
+    )
+
+    exit_code = pipeline_mod.main(["--dry-run", "--scrape-only"])
+    assert exit_code == 0
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["status"] == "partial"
+    assert summary["items_fetched"] == 120
+    assert summary["items_inserted"] == 0

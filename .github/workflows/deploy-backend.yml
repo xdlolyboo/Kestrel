@@ -8,6 +8,9 @@ on:
       - ".github/workflows/deploy-backend.yml"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: kestrel-deploy-backend
   cancel-in-progress: false
@@ -17,15 +20,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
+        env:
+          GIT_DEFAULT_HASH: sha256
 
       - name: Install uv and Python 3.12
-        uses: astral-sh/setup-uv@v4
+        uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
 
       - name: Deploy backend to FastAPI Cloud
-        run: uv run --with "fastapi[standard]" fastapi deploy
         env:
           FASTAPI_CLOUD_TOKEN: ${{ secrets.FASTAPI_CLOUD_TOKEN }}
           FASTAPI_CLOUD_APP_ID: ${{ secrets.FASTAPI_CLOUD_APP_ID }}
+        run: |
+          if [ -z "${FASTAPI_CLOUD_TOKEN:-}" ] || [ -z "${FASTAPI_CLOUD_APP_ID:-}" ]; then
+            echo "::notice::Skipping FastAPI Cloud auto-deploy: FASTAPI_CLOUD_TOKEN or FASTAPI_CLOUD_APP_ID secret is not configured."
+            exit 0
+          fi
+          uv run --with "fastapi[standard]" fastapi deploy

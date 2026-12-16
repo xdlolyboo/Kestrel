@@ -14,7 +14,7 @@ from typing import Any
 import httpx
 
 DEFAULT_TIMEOUT = 15.0
-DEFAULT_USER_AGENT = "kestrel-ci/0.1"
+DEFAULT_USER_AGENT = "Mozilla/5.0 (compatible; KestrelBot/0.1; +https://github.com/xdlolyboo/Kestrel)"
 _HTML_TAG_RE = re.compile(r"<[^>]+>")
 _WHITESPACE_RE = re.compile(r"\s+")
 

@@ -32,7 +32,7 @@
       "monitored_pages": [
         {
           "key": "midas:pricing",
-          "url": "https://www.getmidas.com/ucretler-ve-komisyonlar/",
+          "url": "https://www.getmidas.com/ucretler/",
           "page_type": "pricing"
         }
       ],
@@ -70,13 +70,11 @@
           "lang": "tr"
         }
       ],
-      "blog_urls": [
-        "https://blog.papara.com/"
-      ],
+      "blog_urls": [],
       "monitored_pages": [
         {
           "key": "papara:pricing",
-          "url": "https://www.papara.com/ucretler",
+          "url": "https://www.papara.com/fees-and-limits",
           "page_type": "pricing"
         }
       ],
@@ -113,7 +111,7 @@
       "monitored_pages": [
         {
           "key": "iyzico:pricing",
-          "url": "https://www.iyzico.com/isim-icin/komisyon-oranlari",
+          "url": "https://www.iyzico.com/isim-icin/sanal-pos",
           "page_type": "pricing"
         },
         {
@@ -783,7 +781,7 @@
         }
       ],
       "blog_urls": [
-        "https://amanotes.com/newsroom"
+        "https://www.amanotes.com/blog"
       ],
       "monitored_pages": [],
       "youtube_channels": [
@@ -2279,7 +2277,7 @@
     {
       "key": "mobileaction_blog",
       "name": "MobileAction Blog",
-      "url": "https://mobileaction.co/feed",
+      "url": "https://www.mobileaction.co/feed/",
       "type": "rss",
       "sector": "mobile_apps",
       "region": "global",
@@ -2416,12 +2414,12 @@
       {
         "key": "bddk:duyurular",
         "name": "BDDK",
-        "url": "https://www.bddk.org.tr/Duyuru/Listele/1"
+        "url": "https://www.bddk.org.tr/Duyuru/Liste"
       },
       {
         "key": "tcmb:duyurular",
         "name": "TCMB",
-        "url": "https://www.tcmb.gov.tr/wps/wcm/connect/tr/tcmb+tr/main+menu/duyurular+ve+konusmalar/basin+duyurulari"
+        "url": "https://www.tcmb.gov.tr/wps/wcm/connect/tr/tcmb+tr/main+menu/duyurular/basin"
       },
       {
         "key": "spk:duyurular",
