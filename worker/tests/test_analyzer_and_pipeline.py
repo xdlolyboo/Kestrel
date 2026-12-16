@@ -799,7 +799,7 @@ def test_openrouter_client_cools_down_rate_limited_model_across_batches() -> Non
         body = json.loads(request.content.decode("utf-8"))
         model = body["model"]
         attempted_models.append(model)
-        assert body["reasoning"] == {"effort": "low", "exclude": True}
+        assert body["reasoning"] == {"enabled": False}
         if model == "rate-limited/model:free":
             return httpx.Response(429, json={"error": {"message": "Upstream busy"}})
         return httpx.Response(
@@ -845,3 +845,56 @@ def test_openrouter_client_cools_down_rate_limited_model_across_batches() -> Non
         "healthy/model:free",
     ]
     assert client.requests_used == 3
+
+
+def test_openrouter_client_retries_without_reasoning_when_mandatory() -> None:
+    """OpenRouterClient retries once without reasoning.enabled=false on HTTP 400 mandatory reasoning."""
+    received_bodies: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode("utf-8"))
+        received_bodies.append(body)
+        if "reasoning" in body:
+            return httpx.Response(
+                400,
+                json={"error": {"message": "Reasoning is mandatory for this model"}},
+            )
+        return httpx.Response(
+            200,
+            json={
+                "model": body["model"],
+                "choices": [
+                    {
+                        "message": {
+                            "content": json.dumps(
+                                _sample_insight_payload(["id-1"]), ensure_ascii=False
+                            )
+                        }
+                    }
+                ],
+            },
+        )
+
+    settings = WorkerSettings(
+        openrouter_api_key="sk-or-test-key",
+        openrouter_models="mandatory-reasoning/model:free",
+        max_llm_requests_per_run=5,
+    )
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        client = OpenRouterClient(
+            settings,
+            client=http,
+            max_retries_per_model=0,
+            base_backoff_seconds=0.0,
+            sleep_fn=lambda _: None,
+        )
+        parsed, model_used = client.generate_structured(
+            "sys", "usr", BatchAnalysisResponse
+        )
+
+    assert model_used == "mandatory-reasoning/model:free"
+    assert len(received_bodies) == 2
+    assert received_bodies[0]["reasoning"] == {"enabled": False}
+    assert "reasoning" not in received_bodies[1]
+    assert client.requests_used == 1
+    assert len(parsed.insights) == 1

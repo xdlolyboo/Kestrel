@@ -222,6 +222,7 @@ class OpenRouterClient:
         self._monotonic = monotonic_fn
         self._unavailable_models: set[str] = set()
         self._cooldown_until: dict[str, float] = {}
+        self._reasoning_mandatory_models: set[str] = set()
 
     def _backoff(self, attempt: int, retry_after_header: str | None = None) -> None:
         if self._base_backoff_seconds <= 0:
@@ -323,7 +324,9 @@ class OpenRouterClient:
 
         with ctx as http:
             for model_name in self._ordered_candidate_models():
-                for attempt in range(self._max_retries_per_model + 1):
+                attempt = 0
+                reasoning_retried = False
+                while attempt <= self._max_retries_per_model:
                     if self.requests_used >= self.max_requests:
                         raise BudgetExceededError(
                             f"LLM request budget exhausted ({self.requests_used}/{self.max_requests})"
@@ -331,6 +334,17 @@ class OpenRouterClient:
 
                     self.requests_used += 1
                     deadline = self._monotonic() + self._request_timeout_seconds
+                    request_body: dict[str, Any] = {
+                        "model": model_name,
+                        "temperature": 0.2,
+                        "max_tokens": 8192,
+                        "messages": [
+                            {"role": "system", "content": system_prompt},
+                            {"role": "user", "content": user_prompt},
+                        ],
+                    }
+                    if model_name not in self._reasoning_mandatory_models:
+                        request_body["reasoning"] = {"enabled": False}
                     try:
                         with http.stream(
                             "POST",
@@ -341,16 +355,7 @@ class OpenRouterClient:
                                 "HTTP-Referer": "https://kestrel.app",
                                 "X-Title": "Kestrel Competitive Intelligence",
                             },
-                            json={
-                                "model": model_name,
-                                "temperature": 0.2,
-                                "max_tokens": 4096,
-                                "reasoning": {"effort": "low", "exclude": True},
-                                "messages": [
-                                    {"role": "system", "content": system_prompt},
-                                    {"role": "user", "content": user_prompt},
-                                ],
-                            },
+                            json=request_body,
                         ) as resp:
                             status_code = resp.status_code
                             retry_after = resp.headers.get("Retry-After")
@@ -370,6 +375,7 @@ class OpenRouterClient:
                             )
                             if attempt < self._max_retries_per_model:
                                 self._backoff(attempt, retry_after)
+                                attempt += 1
                                 continue
                             self._mark_model_cooldown(model_name)
                             break
@@ -390,6 +396,21 @@ class OpenRouterClient:
                                 f"OpenRouter {model_name} HTTP 404: {body_text[:200]}"
                             )
                             break
+
+                        if (
+                            status_code == 400
+                            and "reasoning" in request_body
+                            and not reasoning_retried
+                            and "reasoning" in body_text.lower()
+                        ):
+                            self._reasoning_mandatory_models.add(model_name)
+                            self.requests_used = max(0, self.requests_used - 1)
+                            reasoning_retried = True
+                            logger.info(
+                                "OpenRouter model %s requires reasoning; retrying without reasoning.enabled=false",
+                                model_name,
+                            )
+                            continue
 
                         if status_code >= 400:
                             last_error = RuntimeError(
@@ -455,6 +476,7 @@ class OpenRouterClient:
                         )
                         if attempt < self._max_retries_per_model:
                             self._backoff(attempt)
+                            attempt += 1
                             continue
                         break
 
