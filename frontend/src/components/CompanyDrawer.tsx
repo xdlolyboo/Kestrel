@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { fetchCompanySnapshots } from '../lib/api';
+import { getCompanyBrandBadge } from '../lib/artwork';
 import {
   BUSINESS_MODEL_LABELS,
   REGION_LABELS,
@@ -20,16 +21,22 @@ import {
   getSectorBadgeClass,
   getSignalBadgeClass,
 } from '../lib/labels';
-import type { CompanySnapshotsResponse, StoreSnapshotOut } from '../types/api';
+import type {
+  CompanySnapshotsResponse,
+  InsightOut,
+  StoreSnapshotOut,
+} from '../types/api';
 
 interface CompanyDrawerProps {
   slug: string | null;
   onClose: () => void;
+  onOpenInsight?: (insight: InsightOut) => void;
 }
 
 export const CompanyDrawer = memo(function CompanyDrawer({
   slug,
   onClose,
+  onOpenInsight,
 }: CompanyDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [data, setData] = useState<CompanySnapshotsResponse | null>(null);
@@ -49,6 +56,28 @@ export const CompanyDrawer = memo(function CompanyDrawer({
       dialog.close();
     }
   }, [slug]);
+
+  // Safari fallback for declarative light-dismiss (<dialog closedby="any">)
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
+
+    const handleBackdropClick = (event: MouseEvent) => {
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      const insideDialogBox =
+        rect.top <= event.clientY &&
+        event.clientY <= rect.top + rect.height &&
+        rect.left <= event.clientX &&
+        event.clientX <= rect.left + rect.width;
+      if (!insideDialogBox) {
+        dialog.close();
+      }
+    };
+
+    dialog.addEventListener('click', handleBackdropClick);
+    return () => dialog.removeEventListener('click', handleBackdropClick);
+  }, []);
 
   useEffect(() => {
     if (!slug) {
@@ -138,66 +167,83 @@ export const CompanyDrawer = memo(function CompanyDrawer({
     return entries;
   }, [data]);
 
+  const brandBadge = data?.company
+    ? getCompanyBrandBadge(data.company.slug, data.company.name)
+    : slug
+      ? getCompanyBrandBadge(slug, slug)
+      : null;
+
   return (
     <dialog
       ref={dialogRef}
       aria-labelledby="company-drawer-title"
+      onClose={onClose}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
       }}
-      onClick={(e) => {
-        if (e.target === dialogRef.current) {
-          onClose();
-        }
-      }}
       className="pm-drawer"
+      {...({ closedby: 'any' } as Record<string, string>)}
     >
-      <div className="flex h-full flex-col bg-[#141416] text-[#FAFAFA]">
-        {/* Sticky drawer header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[#242428] bg-[#161618] px-5 py-4">
-          <div className="min-w-0">
-            <h2
-              id="company-drawer-title"
-              className="truncate text-lg font-bold text-[#FAFAFA]"
-            >
-              {data?.company.name ?? (slug ? slug.toUpperCase() : 'Şirket Detayı')}
-            </h2>
-            {data?.company && (
-              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                <span
-                  className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${getSectorBadgeClass(data.company.sector)}`}
-                >
-                  {SECTOR_LABELS[data.company.sector]}
-                </span>
-                <span className="pill-neutral inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium">
-                  {REGION_LABELS[data.company.region]}
-                </span>
-                <span className="pill-neutral inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium">
-                  {BUSINESS_MODEL_LABELS[data.company.business_model]}
-                </span>
-                <span
-                  className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
-                    data.company.enabled ? 'pill-emerald' : 'pill-neutral'
-                  }`}
-                >
-                  {data.company.enabled ? 'Aktif Takipte' : 'Pasif'}
-                </span>
-              </div>
+      <div className="flex h-full flex-col bg-[#F7F5F0] text-[#141413]">
+        {/* Sticky Drawer Header */}
+        <div className="flex items-start justify-between gap-4 border-b border-[#DFD9CC] bg-[#FAF8F4] px-5 py-4">
+          <div className="flex min-w-0 items-start gap-3">
+            {brandBadge && (
+              <span
+                className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] font-display text-xs font-extrabold"
+                style={{
+                  backgroundColor: brandBadge.bg,
+                  color: brandBadge.text,
+                }}
+                aria-hidden="true"
+              >
+                {brandBadge.monogram}
+              </span>
             )}
+            <div className="min-w-0">
+              <h2
+                id="company-drawer-title"
+                className="truncate font-display text-lg font-extrabold tracking-tight text-[#141413]"
+              >
+                {data?.company.name ?? (slug ? slug.toUpperCase() : 'Şirket Profili')}
+              </h2>
+              {data?.company && (
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  <span
+                    className={`inline-flex items-center rounded-[2px] border px-1.5 py-0.5 text-[10.5px] font-bold uppercase ${getSectorBadgeClass(data.company.sector)}`}
+                  >
+                    {SECTOR_LABELS[data.company.sector]}
+                  </span>
+                  <span className="tag-stone inline-flex items-center rounded-[2px] border px-1.5 py-0.5 text-[10.5px] font-semibold">
+                    {REGION_LABELS[data.company.region]}
+                  </span>
+                  <span className="tag-stone inline-flex items-center rounded-[2px] border px-1.5 py-0.5 text-[10.5px] font-semibold">
+                    {BUSINESS_MODEL_LABELS[data.company.business_model]}
+                  </span>
+                  <span
+                    className={`inline-flex items-center rounded-[2px] border px-1.5 py-0.5 text-[10.5px] font-bold ${
+                      data.company.enabled ? 'tag-emerald' : 'tag-stone'
+                    }`}
+                  >
+                    {data.company.enabled ? 'Aktif Takipte' : 'Pasif'}
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            aria-label="Çekmeceyi kapat"
-            className="rounded-lg border border-[#242428] bg-[#111114] p-1.5 text-[#71717A] transition-colors hover:border-[#32323A] hover:text-[#FAFAFA]"
+            aria-label="Şirket profilini kapat"
+            className="rounded-sm border border-[#D8D2C5] bg-white p-1.5 text-[#5C5851] transition-colors hover:border-[#141413] hover:text-[#141413]"
           >
-            <X className="h-5 w-5" aria-hidden="true" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Scrollable body */}
+        {/* Scrollable Drawer Body */}
         <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
           {loading && (
             <div className="space-y-4">
@@ -205,49 +251,49 @@ export const CompanyDrawer = memo(function CompanyDrawer({
                 {[0, 1, 2, 3].map((i) => (
                   <div
                     key={i}
-                    className="dot-grid-card h-18 animate-pulse rounded-lg border border-[#242428]"
+                    className="h-18 animate-pulse rounded-[3px] border border-[#E4DFD4] bg-white"
                   />
                 ))}
               </div>
-              <div className="h-56 animate-pulse rounded-xl border border-[#242428] bg-[#161618]" />
-              <div className="h-36 animate-pulse rounded-xl border border-[#242428] bg-[#161618]" />
+              <div className="h-56 animate-pulse rounded-[3px] border border-[#E4DFD4] bg-white" />
+              <div className="h-36 animate-pulse rounded-[3px] border border-[#E4DFD4] bg-white" />
             </div>
           )}
 
           {error && !loading && (
-            <div className="callout-rose flex items-start gap-3 rounded-xl border p-4 text-sm text-[#FAFAFA]">
+            <div className="takeaway-note-crimson flex items-start gap-3 rounded-[3px] p-4 text-sm text-[#141413]">
               <AlertCircle
-                className="mt-0.5 h-5 w-5 shrink-0 text-[#FB7185]"
+                className="mt-0.5 h-5 w-5 shrink-0 text-[#B91C1C]"
                 aria-hidden="true"
               />
               <div>
-                <p className="font-semibold">Veri alınamadı</p>
-                <p className="mt-0.5 text-xs text-[#B4B4BC]">{error}</p>
+                <p className="font-bold">Veri alınamadı</p>
+                <p className="mt-0.5 text-xs text-[#5C5851]">{error}</p>
               </div>
             </div>
           )}
 
           {data && !loading && (
             <>
-              {/* Quick KPI Grid */}
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="dot-grid-card rounded-xl border border-[#242428] p-3">
-                  <p className="text-[10px] font-semibold tracking-wider text-[#71717A] uppercase">
+              {/* Quick KPI Strip */}
+              <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[3px] border border-[#DFD9CC] bg-[#DFD9CC] sm:grid-cols-4">
+                <div className="bg-white p-3">
+                  <p className="text-[10px] font-bold tracking-wider text-[#78736A] uppercase">
                     Son Sürüm
                   </p>
-                  <p className="mt-1.5 truncate font-mono text-sm font-bold text-[#FAFAFA] tabular-nums">
+                  <p className="mt-1.5 truncate font-mono-tabular text-sm font-bold text-[#141413]">
                     {data.company.latest_version ?? '—'}
                   </p>
                 </div>
-                <div className="dot-grid-card rounded-xl border border-[#242428] p-3">
-                  <p className="text-[10px] font-semibold tracking-wider text-[#71717A] uppercase">
+                <div className="bg-white p-3">
+                  <p className="text-[10px] font-bold tracking-wider text-[#78736A] uppercase">
                     Mağaza Puanı
                   </p>
-                  <p className="mt-1.5 flex items-center gap-1 text-sm font-bold text-[#FAFAFA] tabular-nums">
+                  <p className="mt-1.5 flex items-center gap-1 font-mono-tabular text-sm font-bold text-[#141413]">
                     {data.company.latest_rating !== null ? (
                       <>
                         <Star
-                          className="h-3.5 w-3.5 fill-[#FBBF24] text-[#FBBF24]"
+                          className="h-3.5 w-3.5 fill-[#C27803] text-[#C27803]"
                           aria-hidden="true"
                         />
                         {data.company.latest_rating.toFixed(2)}
@@ -257,21 +303,21 @@ export const CompanyDrawer = memo(function CompanyDrawer({
                     )}
                   </p>
                 </div>
-                <div className="dot-grid-card rounded-xl border border-[#242428] p-3">
-                  <p className="text-[10px] font-semibold tracking-wider text-[#71717A] uppercase">
+                <div className="bg-white p-3">
+                  <p className="text-[10px] font-bold tracking-wider text-[#78736A] uppercase">
                     Sıralama
                   </p>
-                  <p className="mt-1.5 text-sm font-bold text-[#FAFAFA] tabular-nums">
+                  <p className="mt-1.5 font-mono-tabular text-sm font-bold text-[#141413]">
                     {data.company.latest_chart_rank !== null
                       ? `#${data.company.latest_chart_rank}`
                       : '—'}
                   </p>
                 </div>
-                <div className="dot-grid-card rounded-xl border border-[#242428] p-3">
-                  <p className="text-[10px] font-semibold tracking-wider text-[#71717A] uppercase">
+                <div className="bg-white p-3">
+                  <p className="text-[10px] font-bold tracking-wider text-[#78736A] uppercase">
                     Toplam Sinyal
                   </p>
-                  <p className="mt-1.5 text-sm font-bold text-[#FAFAFA] tabular-nums">
+                  <p className="mt-1.5 font-mono-tabular text-sm font-bold text-[#B91C1C]">
                     {data.company.insight_count}
                   </p>
                 </div>
@@ -279,7 +325,7 @@ export const CompanyDrawer = memo(function CompanyDrawer({
 
               {/* Active Apps */}
               <section aria-label="Takip edilen uygulamalar">
-                <h3 className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.08em] text-[#71717A] uppercase">
+                <h3 className="section-rule-heading editorial-kicker text-[#5C5851]">
                   <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>İzlenen Uygulamalar ({data.company.apps.length})</span>
                 </h3>
@@ -288,26 +334,26 @@ export const CompanyDrawer = memo(function CompanyDrawer({
                     {data.company.apps.map((app, idx) => (
                       <div
                         key={`${app.name}-${idx}`}
-                        className="rounded-xl border border-[#242428] bg-[#161618] p-3 text-xs"
+                        className="rounded-[3px] border border-[#E4DFD4] bg-white p-3 text-xs"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-[#FAFAFA]">
+                          <span className="font-bold text-[#141413]">
                             {app.name}
                           </span>
                           {app.country && (
-                            <span className="pill-neutral rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase">
+                            <span className="tag-stone rounded-[2px] border px-1.5 py-0.5 text-[10px] font-bold uppercase">
                               {app.country}
                             </span>
                           )}
                         </div>
-                        <div className="mt-1.5 space-y-0.5 text-[11px] text-[#71717A]">
+                        <div className="mt-1.5 space-y-0.5 text-[11px] text-[#6E6A63]">
                           {app.play_store_id && (
-                            <p className="truncate font-mono">
+                            <p className="truncate font-mono-tabular">
                               Play: {app.play_store_id}
                             </p>
                           )}
                           {app.app_store_id && (
-                            <p className="truncate font-mono">
+                            <p className="truncate font-mono-tabular">
                               iOS: {app.app_store_id}
                             </p>
                           )}
@@ -316,7 +362,7 @@ export const CompanyDrawer = memo(function CompanyDrawer({
                     ))}
                   </div>
                 ) : (
-                  <p className="mt-2 text-xs text-[#71717A]">
+                  <p className="mt-2 text-xs text-[#78736A]">
                     Kayıtlı mobil uygulama yapılandırması bulunmuyor.
                   </p>
                 )}
@@ -325,7 +371,7 @@ export const CompanyDrawer = memo(function CompanyDrawer({
               {/* Dual SVG Trend Chart */}
               <section aria-label="Mağaza puan ve sıralama trendi">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.08em] text-[#71717A] uppercase">
+                  <h3 className="section-rule-heading editorial-kicker text-[#5C5851]">
                     <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Puan &amp; Sıralama Trendi (30 Gün)</span>
                   </h3>
@@ -335,7 +381,7 @@ export const CompanyDrawer = memo(function CompanyDrawer({
                       aria-label="Uygulama mağaza serisi seç"
                       value={activeSeries.key}
                       onChange={(e) => setSelectedSeriesKey(e.target.value)}
-                      className="rounded-lg border border-[#242428] bg-[#111114] px-2.5 py-1 text-xs text-[#FAFAFA]"
+                      className="rounded-[3px] border border-[#D8D2C5] bg-white px-2.5 py-1 text-xs text-[#141413]"
                     >
                       {seriesGroups.map((group) => (
                         <option key={group.key} value={group.key}>
@@ -346,11 +392,11 @@ export const CompanyDrawer = memo(function CompanyDrawer({
                   )}
                 </div>
 
-                <div className="isolated-panel mt-2.5 rounded-xl border border-[#242428] bg-[#111114] p-3.5">
+                <div className="isolated-panel mt-2.5 rounded-[3px] border border-[#E4DFD4] bg-white p-4">
                   {activeSeries ? (
                     <DualTrendChart snapshots={activeSeries.items} />
                   ) : (
-                    <p className="py-8 text-center text-xs text-[#71717A]">
+                    <p className="py-8 text-center text-xs text-[#78736A]">
                       Bu şirket için henüz mağaza anlık görüntüsü kaydedilmemiş.
                     </p>
                   )}
@@ -359,35 +405,35 @@ export const CompanyDrawer = memo(function CompanyDrawer({
 
               {/* Version Release Log */}
               <section aria-label="Sürüm geçmişi">
-                <h3 className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.08em] text-[#71717A] uppercase">
+                <h3 className="section-rule-heading editorial-kicker text-[#5C5851]">
                   <Package className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Sürüm &amp; Mağaza Notları</span>
                 </h3>
                 {releaseLog.length > 0 ? (
-                  <div className="isolated-panel mt-2.5 divide-y divide-[#202024] rounded-xl border border-[#242428] bg-[#161618]">
+                  <div className="isolated-panel mt-2.5 divide-y divide-[#ECE7DD] rounded-[3px] border border-[#E4DFD4] bg-white">
                     {releaseLog.map((snap) => (
                       <div key={snap.id} className="p-3.5 text-xs">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <span className="rounded border border-[#2A2A30] bg-[#111114] px-2 py-0.5 font-mono text-[11px] font-bold text-[#FAFAFA]">
+                            <span className="rounded-[2px] border border-[#DDD7CA] bg-[#F7F5F0] px-2 py-0.5 font-mono-tabular text-[11px] font-bold text-[#141413]">
                               {snap.version || 'Sürüm Yok'}
                             </span>
-                            <span className="font-semibold text-[#FAFAFA]">
+                            <span className="font-bold text-[#141413]">
                               {snap.app_name}
                             </span>
-                            <span className="pill-neutral rounded border px-1.5 py-0.5 text-[10.5px]">
+                            <span className="tag-stone rounded-[2px] border px-1.5 py-0.5 text-[10.5px]">
                               {STORE_LABELS[snap.store] ?? snap.store}
                             </span>
                           </div>
                           <time
                             dateTime={snap.captured_at}
-                            className="text-[#71717A] tabular-nums"
+                            className="font-mono-tabular text-[#78736A]"
                           >
                             {formatDateTime(snap.captured_at)}
                           </time>
                         </div>
                         {snap.release_notes && (
-                          <p className="mt-2 whitespace-pre-line leading-relaxed text-[#B4B4BC]">
+                          <p className="mt-2 whitespace-pre-line leading-relaxed text-[#3A3833]">
                             {snap.release_notes}
                           </p>
                         )}
@@ -395,7 +441,7 @@ export const CompanyDrawer = memo(function CompanyDrawer({
                     ))}
                   </div>
                 ) : (
-                  <p className="mt-2 text-xs text-[#71717A]">
+                  <p className="mt-2 text-xs text-[#78736A]">
                     Kayıtlı sürüm notu bulunmuyor.
                   </p>
                 )}
@@ -403,7 +449,7 @@ export const CompanyDrawer = memo(function CompanyDrawer({
 
               {/* Recent Insights */}
               <section aria-label="Şirkete ait son sinyaller">
-                <h3 className="text-[11px] font-bold tracking-[0.08em] text-[#71717A] uppercase">
+                <h3 className="section-rule-heading editorial-kicker text-[#5C5851]">
                   Son İstihbarat Sinyalleri ({data.recent_insights.length})
                 </h3>
                 {data.recent_insights.length > 0 ? (
@@ -411,16 +457,16 @@ export const CompanyDrawer = memo(function CompanyDrawer({
                     {data.recent_insights.map((item) => (
                       <div
                         key={item.id}
-                        className="rounded-xl border border-[#242428] bg-[#161618] p-3.5 text-xs"
+                        className="rounded-[3px] border border-[#E4DFD4] bg-white p-3.5 text-xs"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span
-                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10.5px] font-semibold ${getSignalBadgeClass(item.signal_type)}`}
+                            className={`inline-flex items-center rounded-[2px] border px-2 py-0.5 text-[10px] font-bold uppercase ${getSignalBadgeClass(item.signal_type)}`}
                           >
                             {SIGNAL_TYPE_LABELS[item.signal_type]}
                           </span>
-                          <div className="flex items-center gap-2 text-[#71717A] tabular-nums">
-                            <span className="font-semibold text-[#FAFAFA]">
+                          <div className="flex items-center gap-2 font-mono-tabular text-[#78736A]">
+                            <span className="font-bold text-[#B91C1C]">
                               Etki {item.impact_score}/5
                             </span>
                             <span aria-hidden="true">·</span>
@@ -429,10 +475,22 @@ export const CompanyDrawer = memo(function CompanyDrawer({
                             </time>
                           </div>
                         </div>
-                        <p className="mt-2 text-sm font-semibold text-[#FAFAFA]">
-                          {item.title}
-                        </p>
-                        <p className="mt-1 leading-relaxed text-[#B4B4BC]">
+
+                        {onOpenInsight ? (
+                          <button
+                            type="button"
+                            onClick={() => onOpenInsight(item)}
+                            className="mt-2 block text-left font-display text-sm font-bold text-[#141413] hover:text-[#B91C1C]"
+                          >
+                            {item.title}
+                          </button>
+                        ) : (
+                          <p className="mt-2 font-display text-sm font-bold text-[#141413]">
+                            {item.title}
+                          </p>
+                        )}
+
+                        <p className="mt-1 leading-relaxed text-[#5C5851]">
                           {item.pm_takeaway}
                         </p>
                         {item.evidence_snippets[0]?.url && (
@@ -440,7 +498,7 @@ export const CompanyDrawer = memo(function CompanyDrawer({
                             href={item.evidence_snippets[0].url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="mt-2 inline-flex items-center gap-1 font-semibold text-[#4ADE80] hover:underline"
+                            className="mt-2 inline-flex items-center gap-1 font-bold text-[#B91C1C] hover:underline"
                           >
                             <span>Kanıtı gör</span>
                             <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -450,7 +508,7 @@ export const CompanyDrawer = memo(function CompanyDrawer({
                     ))}
                   </div>
                 ) : (
-                  <p className="mt-2 text-xs text-[#71717A]">
+                  <p className="mt-2 text-xs text-[#78736A]">
                     Bu şirket için henüz üretilmiş içgörü bulunmuyor.
                   </p>
                 )}
@@ -483,7 +541,7 @@ function DualTrendChart({ snapshots }: DualTrendChartProps) {
     (ratingPoints.length === 0 && rankPoints.length === 0)
   ) {
     return (
-      <p className="py-8 text-center text-xs text-[#71717A]">
+      <p className="py-8 text-center text-xs text-[#78736A]">
         Grafik için yeterli puan veya sıralama verisi bulunmuyor.
       </p>
     );
@@ -538,21 +596,21 @@ function DualTrendChart({ snapshots }: DualTrendChartProps) {
 
   return (
     <div>
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
         <div className="flex items-center gap-4">
           {ratingPoints.length > 0 && (
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[#4ADE80]">
+            <span className="inline-flex items-center gap-1.5 font-bold text-[#047857]">
               <span
-                className="h-2 w-2 rounded-full bg-[#22C55E]"
+                className="h-2 w-2 rounded-full bg-[#047857]"
                 aria-hidden="true"
               />
               Ort. Puan (Sol)
             </span>
           )}
           {rankPoints.length > 0 && (
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[#A78BFA]">
+            <span className="inline-flex items-center gap-1.5 font-bold text-[#1D4ED8]">
               <span
-                className="h-2 w-2 rounded-full bg-[#818CF8]"
+                className="h-2 w-2 rounded-full bg-[#1D4ED8]"
                 aria-hidden="true"
               />
               Sıralama # (Sağ)
@@ -560,7 +618,7 @@ function DualTrendChart({ snapshots }: DualTrendChartProps) {
           )}
         </div>
         {activeSnap && (
-          <div className="rounded border border-[#242428] bg-[#161618] px-2 py-0.5 font-mono text-[10.5px] font-medium text-[#B4B4BC] tabular-nums">
+          <div className="rounded-[2px] border border-[#E4DFD4] bg-[#F7F5F0] px-2 py-0.5 font-mono-tabular text-[10.5px] font-semibold text-[#3A3833]">
             {formatCompactDate(activeSnap.captured_at)}
             {activeSnap.avg_rating !== null &&
               ` · ★ ${activeSnap.avg_rating.toFixed(2)}`}
@@ -588,7 +646,7 @@ function DualTrendChart({ snapshots }: DualTrendChartProps) {
                 y1={y}
                 x2={width - padRight}
                 y2={y}
-                stroke="#242428"
+                stroke="#E4DFD4"
                 strokeDasharray="3 3"
               />
               {ratingPoints.length > 0 && (
@@ -597,7 +655,8 @@ function DualTrendChart({ snapshots }: DualTrendChartProps) {
                   y={y + 3}
                   textAnchor="end"
                   fontSize="10"
-                  fill="#4ADE80"
+                  fill="#047857"
+                  fontWeight="600"
                 >
                   {rLabel}
                 </text>
@@ -608,7 +667,8 @@ function DualTrendChart({ snapshots }: DualTrendChartProps) {
                   y={y + 3}
                   textAnchor="start"
                   fontSize="10"
-                  fill="#A78BFA"
+                  fill="#1D4ED8"
+                  fontWeight="600"
                 >
                   #{rankLabel}
                 </text>
@@ -622,7 +682,7 @@ function DualTrendChart({ snapshots }: DualTrendChartProps) {
           y={height - 6}
           textAnchor="start"
           fontSize="10"
-          fill="#71717A"
+          fill="#78736A"
         >
           {formatCompactDate(snapshots[0].captured_at)}
         </text>
@@ -632,7 +692,7 @@ function DualTrendChart({ snapshots }: DualTrendChartProps) {
             y={height - 6}
             textAnchor="end"
             fontSize="10"
-            fill="#71717A"
+            fill="#78736A"
           >
             {formatCompactDate(snapshots[snapshots.length - 1].captured_at)}
           </text>
@@ -642,7 +702,7 @@ function DualTrendChart({ snapshots }: DualTrendChartProps) {
           <path
             d={ratingPath}
             fill="none"
-            stroke="#22C55E"
+            stroke="#047857"
             strokeWidth="2.4"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -654,8 +714,8 @@ function DualTrendChart({ snapshots }: DualTrendChartProps) {
             cx={getX(p.idx)}
             cy={getRatingY(p.val)}
             r={hoveredIdx === p.idx ? 4.5 : 3}
-            fill="#22C55E"
-            stroke="#111114"
+            fill="#047857"
+            stroke="#FFFFFF"
             strokeWidth="1.5"
           />
         ))}
@@ -664,7 +724,7 @@ function DualTrendChart({ snapshots }: DualTrendChartProps) {
           <path
             d={rankPath}
             fill="none"
-            stroke="#818CF8"
+            stroke="#1D4ED8"
             strokeWidth="2.2"
             strokeDasharray="4 2"
             strokeLinecap="round"
@@ -677,8 +737,8 @@ function DualTrendChart({ snapshots }: DualTrendChartProps) {
             cx={getX(p.idx)}
             cy={getRankY(p.val)}
             r={hoveredIdx === p.idx ? 4.5 : 3}
-            fill="#818CF8"
-            stroke="#111114"
+            fill="#1D4ED8"
+            stroke="#FFFFFF"
             strokeWidth="1.5"
           />
         ))}

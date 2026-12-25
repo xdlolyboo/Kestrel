@@ -218,7 +218,7 @@ export function peekFeedCache(
 }
 
 export function peekStatsSummaryCache(
-  days = 7,
+  days = 30,
   sector?: Sector,
 ): { data: StatsSummaryResponse; isFresh: boolean } | null {
   const url = buildRequestUrl('/stats/summary', { days, sector });
@@ -304,7 +304,7 @@ export function fetchDigests(
 }
 
 export function fetchStatsSummary(
-  days = 7,
+  days = 30,
   sector?: Sector,
   signal?: AbortSignal,
 ): Promise<StatsSummaryResponse> {
@@ -336,18 +336,18 @@ export function fetchPipelineHealth(
   );
 }
 
-export function prefetchSector(sector: Sector): void {
-  fetchStatsSummary(7, sector).catch(() => {});
+export function prefetchSector(sector?: Sector): void {
+  fetchStatsSummary(30, sector).catch(() => {});
   fetchFeed({
     limit: 40,
     offset: 0,
     sector,
-    include_regulatory: sector === 'fintech',
+    include_regulatory: sector === 'fintech' || sector === undefined,
   }).catch(() => {});
 }
 
-export function prefetchDigests(sector: Sector): void {
-  fetchDigests({ sector, limit: 12 }).catch(() => {});
+export function prefetchDigests(sector: DigestSector): void {
+  fetchDigests({ sector: sector === 'all' ? undefined : sector, limit: 12 }).catch(() => {});
 }
 
 export function prefetchCompanySnapshots(slug: string): void {

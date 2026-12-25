@@ -1,13 +1,13 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   ArrowUpRight,
+  ChevronDown,
+  ChevronUp,
   FileText,
-  Gamepad2,
-  Landmark,
   Radar,
   Scale,
-  Smartphone,
+  Star,
   X,
 } from 'lucide-react';
 import {
@@ -15,10 +15,11 @@ import {
   prefetchDigests,
   prefetchSector,
 } from '../lib/api';
+import { getCompanyBrandBadge, hashString } from '../lib/artwork';
+import type { SectorFilter } from '../lib/labels';
 import type {
   CompanyOut,
   DataSource,
-  Sector,
   SignalType,
   StatsSummaryResponse,
 } from '../types/api';
@@ -26,8 +27,8 @@ import type {
 export type ActiveTab = 'feed' | 'digests' | 'pipeline';
 
 interface SidebarProps {
-  activeSector: Sector;
-  onSelectSector: (sector: Sector) => void;
+  activeSector: SectorFilter;
+  onSelectSector: (sector: SectorFilter) => void;
   activeTab: ActiveTab;
   onSelectTab: (tab: ActiveTab) => void;
   companies: CompanyOut[];
@@ -40,9 +41,21 @@ interface SidebarProps {
   dataSource: DataSource | null;
   mobileOpen: boolean;
   onCloseMobile: () => void;
+  desktopHidden?: boolean;
 }
 
-const NAV_ITEMS: Array<{ id: ActiveTab; label: string; icon: typeof Radar }> = [
+const SECTOR_ROWS: Array<{
+  id: SectorFilter;
+  label: string;
+  subtitle: string;
+}> = [
+  { id: 'all', label: 'Ana Akış (Tümü)', subtitle: 'Tüm dikeyler' },
+  { id: 'fintech', label: 'Fintech (TR & GL)', subtitle: 'Ödeme, yatırım, BDDK' },
+  { id: 'gaming', label: 'Mobil Oyun', subtitle: 'LiveOps & mağaza' },
+  { id: 'mobile_apps', label: 'Mobil Uygulama', subtitle: 'AI & abonelik' },
+];
+
+const NAV_VIEWS: Array<{ id: ActiveTab; label: string; icon: typeof Radar }> = [
   { id: 'feed', label: 'İstihbarat Akışı', icon: Radar },
   { id: 'digests', label: 'Haftalık Özetler', icon: FileText },
   { id: 'pipeline', label: 'Pipeline Sağlığı', icon: Activity },
@@ -60,10 +73,16 @@ export function Sidebar({
   onSelectRegulatoryRadar,
   onOpenCompanyDrawer,
   stats,
-  dataSource,
   mobileOpen,
   onCloseMobile,
+  desktopHidden = false,
 }: SidebarProps) {
+  const [showAllCompanies, setShowAllCompanies] = useState(false);
+
+  useEffect(() => {
+    setShowAllCompanies(false);
+  }, [activeSector]);
+
   useEffect(() => {
     if (!mobileOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -75,285 +94,163 @@ export function Sidebar({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [mobileOpen, onCloseMobile]);
 
-  const sectorCompanies = useMemo(
+  const scopedCompanies = useMemo(
     () =>
       companies
-        .filter((company) => company.sector === activeSector)
+        .filter((company) =>
+          activeSector === 'all' ? true : company.sector === activeSector,
+        )
         .sort((a, b) => {
-          if (a.enabled !== b.enabled) return a.enabled ? -1 : 1;
           if (b.insight_count !== a.insight_count) {
             return b.insight_count - a.insight_count;
           }
+          if (a.enabled !== b.enabled) return a.enabled ? -1 : 1;
           return a.name.localeCompare(b.name, 'tr');
         }),
     [companies, activeSector],
   );
 
-  const trackedCount =
-    stats?.tracked_companies ?? sectorCompanies.length;
-  const enabledCount =
-    stats?.enabled_companies ??
-    sectorCompanies.filter((company) => company.enabled).length;
-  const coveragePct =
-    trackedCount > 0 ? Math.min(100, Math.round((enabledCount / trackedCount) * 100)) : 0;
+  const visibleLimit = 14;
+  const displayedCompanies = showAllCompanies
+    ? scopedCompanies
+    : scopedCompanies.slice(0, visibleLimit);
+  const hiddenCount = Math.max(0, scopedCompanies.length - displayedCompanies.length);
 
-  const isFintech = activeSector === 'fintech';
-  const isGaming = activeSector === 'gaming';
-  const isMobileApps = activeSector === 'mobile_apps';
-  const sectorTextAccent = isFintech
-    ? 'text-[#4ADE80]'
-    : isGaming
-      ? 'text-[#A78BFA]'
-      : 'text-[#38BDF8]';
-  const sectorDotAccent = isFintech
-    ? 'bg-[#22C55E] shadow-[0_0_8px_#22C55E]'
-    : isGaming
-      ? 'bg-[#A78BFA] shadow-[0_0_8px_#A78BFA]'
-      : 'bg-[#38BDF8] shadow-[0_0_8px_#38BDF8]';
   const isRegulatoryActive =
     activeTab === 'feed' &&
-    isFintech &&
     selectedSignalType === 'regulatory' &&
     !selectedCompany;
 
-  const renderRailContent = (isMobile: boolean) => (
-    <div className="flex h-full flex-col bg-[#0C0C0E] text-[#FAFAFA]">
-      {/* Brand Header */}
-      <div className="flex h-14 shrink-0 items-center justify-between border-b border-[#202024] px-4">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#2A2A30] bg-[#141417]">
-            <Radar
-              className={`h-4 w-4 ${sectorTextAccent}`}
-              aria-hidden="true"
-            />
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-[14px] font-bold tracking-tight text-[#FAFAFA]">
-              Kestrel
-            </span>
-            <span className="inline-flex items-center gap-1 rounded border border-[#242428] bg-[#141416] px-1.5 py-0.5 font-mono text-[10px] text-[#71717A]">
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${sectorDotAccent}`}
-                aria-hidden="true"
-              />
-              Beta
-            </span>
-          </div>
-        </div>
+  const trackedCount = stats?.tracked_companies ?? scopedCompanies.length;
+  const enabledCount =
+    stats?.enabled_companies ??
+    scopedCompanies.filter((company) => company.enabled).length;
 
-        {isMobile && (
+  const renderRailContent = (isMobile: boolean) => (
+    <div className="flex h-full flex-col text-[#141413]">
+      {isMobile && (
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-[#E4DFD4] bg-[#FAF8F4] px-4">
+          <span className="font-display text-sm font-extrabold tracking-tight text-[#141413]">
+            Kestrel Bölümler &amp; Rakipler
+          </span>
           <button
             type="button"
             onClick={onCloseMobile}
-            aria-label="Kenar menüyü kapat"
-            className="rounded-lg border border-[#242428] bg-[#161618] p-1.5 text-[#71717A] transition-colors hover:border-[#32323A] hover:text-[#FAFAFA]"
+            aria-label="Menüyü kapat"
+            className="rounded-md border border-[#D8D2C5] bg-white p-1.5 text-[#5C5851] hover:border-[#141413] hover:text-[#141413]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
-      {/* Scrollable Body */}
-      <div className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-        {/* Sector Exclusive Switcher */}
-        <section aria-label="Sektör seçimi">
-          <p className="px-2 text-[10px] font-semibold tracking-[0.12em] text-[#71717A] uppercase">
-            Sektör
-          </p>
-          <div className="mt-2 space-y-1.5">
-            <button
-              type="button"
-              aria-pressed={isFintech}
-              onMouseEnter={() => prefetchSector('fintech')}
-              onFocus={() => prefetchSector('fintech')}
-              onClick={() => {
-                onSelectSector('fintech');
-                if (isMobile) onCloseMobile();
-              }}
-              className={`group flex w-full items-center justify-between rounded-lg border px-3 py-2.5 text-left transition-all ${
-                isFintech
-                  ? 'border-[#22C55E]/35 bg-[#151A17] text-[#FAFAFA] shadow-[0_0_18px_-6px_rgba(34,197,94,0.45)]'
-                  : 'border-[#202024] bg-[#121215] text-[#B4B4BC] hover:border-[#2C2C32] hover:bg-[#161619] hover:text-[#FAFAFA]'
-              }`}
-            >
-              <span className="flex items-center gap-2.5">
-                <span
-                  className={`flex h-7 w-7 items-center justify-center rounded-md border ${
-                    isFintech
-                      ? 'border-[#22C55E]/35 bg-[#22C55E]/15 text-[#4ADE80]'
-                      : 'border-[#242428] bg-[#18181B] text-[#71717A] group-hover:text-[#B4B4BC]'
-                  }`}
-                >
-                  <Landmark className="h-3.5 w-3.5" aria-hidden="true" />
-                </span>
-                <span>
-                  <span className="block text-[13px] font-semibold leading-tight">
-                    Fintech
-                  </span>
-                  <span className="block text-[10px] text-[#71717A]">
-                    TR &amp; Global ödeme, yatırım, BDDK
-                  </span>
-                </span>
-              </span>
-              <span
-                className={`h-2 w-2 rounded-full transition-all ${
-                  isFintech
-                    ? 'bg-[#22C55E] shadow-[0_0_8px_#22C55E]'
-                    : 'bg-[#2A2A30]'
-                }`}
-                aria-hidden="true"
-              />
-            </button>
-
-            <button
-              type="button"
-              aria-pressed={isGaming}
-              onMouseEnter={() => prefetchSector('gaming')}
-              onFocus={() => prefetchSector('gaming')}
-              onClick={() => {
-                onSelectSector('gaming');
-                if (isMobile) onCloseMobile();
-              }}
-              className={`group flex w-full items-center justify-between rounded-lg border px-3 py-2.5 text-left transition-all ${
-                isGaming
-                  ? 'border-[#818CF8]/35 bg-[#16151D] text-[#FAFAFA] shadow-[0_0_18px_-6px_rgba(129,140,248,0.45)]'
-                  : 'border-[#202024] bg-[#121215] text-[#B4B4BC] hover:border-[#2C2C32] hover:bg-[#161619] hover:text-[#FAFAFA]'
-              }`}
-            >
-              <span className="flex items-center gap-2.5">
-                <span
-                  className={`flex h-7 w-7 items-center justify-center rounded-md border ${
-                    isGaming
-                      ? 'border-[#818CF8]/35 bg-[#818CF8]/15 text-[#A78BFA]'
-                      : 'border-[#242428] bg-[#18181B] text-[#71717A] group-hover:text-[#B4B4BC]'
-                  }`}
-                >
-                  <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
-                </span>
-                <span>
-                  <span className="block text-[13px] font-semibold leading-tight">
-                    Mobil Oyun
-                  </span>
-                  <span className="block text-[10px] text-[#71717A]">
-                    ABD, Avrupa, Asya &amp; TR LiveOps
-                  </span>
-                </span>
-              </span>
-              <span
-                className={`h-2 w-2 rounded-full transition-all ${
-                  isGaming
-                    ? 'bg-[#A78BFA] shadow-[0_0_8px_#A78BFA]'
-                    : 'bg-[#2A2A30]'
-                }`}
-                aria-hidden="true"
-              />
-            </button>
-
-            <button
-              type="button"
-              aria-pressed={isMobileApps}
-              onMouseEnter={() => prefetchSector('mobile_apps')}
-              onFocus={() => prefetchSector('mobile_apps')}
-              onClick={() => {
-                onSelectSector('mobile_apps');
-                if (isMobile) onCloseMobile();
-              }}
-              className={`group flex w-full items-center justify-between rounded-lg border px-3 py-2.5 text-left transition-all ${
-                isMobileApps
-                  ? 'border-[#38BDF8]/35 bg-[#12191E] text-[#FAFAFA] shadow-[0_0_18px_-6px_rgba(56,189,248,0.45)]'
-                  : 'border-[#202024] bg-[#121215] text-[#B4B4BC] hover:border-[#2C2C32] hover:bg-[#161619] hover:text-[#FAFAFA]'
-              }`}
-            >
-              <span className="flex items-center gap-2.5">
-                <span
-                  className={`flex h-7 w-7 items-center justify-center rounded-md border ${
-                    isMobileApps
-                      ? 'border-[#38BDF8]/35 bg-[#38BDF8]/15 text-[#38BDF8]'
-                      : 'border-[#242428] bg-[#18181B] text-[#71717A] group-hover:text-[#B4B4BC]'
-                  }`}
-                >
-                  <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
-                </span>
-                <span>
-                  <span className="block text-[13px] font-semibold leading-tight">
-                    Mobil Uygulama
-                  </span>
-                  <span className="block text-[10px] text-[#71717A]">
-                    TR &amp; Global AI, abonelik, paywall
-                  </span>
-                </span>
-              </span>
-              <span
-                className={`h-2 w-2 rounded-full transition-all ${
-                  isMobileApps
-                    ? 'bg-[#38BDF8] shadow-[0_0_8px_#38BDF8]'
-                    : 'bg-[#2A2A30]'
-                }`}
-                aria-hidden="true"
-              />
-            </button>
-          </div>
-        </section>
-
-        {/* Views Navigation */}
-        <nav aria-label="Görünümler">
-          <p className="px-2 text-[10px] font-semibold tracking-[0.12em] text-[#71717A] uppercase">
-            Görünümler
-          </p>
-          <div className="mt-2 space-y-1">
-            {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
-              const isActive = activeTab === id;
+      <div
+        className={`flex-1 space-y-6 ${
+          isMobile ? 'overflow-y-auto px-4 py-4' : ''
+        }`}
+      >
+        {/* Sectors Quick List (Mockup 3 SEKTÖRLER —) */}
+        <section aria-label="Sektörler">
+          <h2 className="section-rule-heading editorial-kicker text-[#5C5851]">
+            Sektörler
+          </h2>
+          <ul className="mt-2.5 space-y-0.5">
+            {SECTOR_ROWS.map((row) => {
+              const isSelected =
+                activeTab === 'feed' &&
+                activeSector === row.id &&
+                !isRegulatoryActive;
               return (
-                <button
-                  key={id}
-                  type="button"
-                  aria-current={isActive ? 'page' : undefined}
-                  onMouseEnter={
-                    id === 'digests'
-                      ? () => prefetchDigests(activeSector)
-                      : undefined
-                  }
-                  onFocus={
-                    id === 'digests'
-                      ? () => prefetchDigests(activeSector)
-                      : undefined
-                  }
-                  onClick={() => {
-                    onSelectTab(id);
-                    if (isMobile) onCloseMobile();
-                  }}
-                  className={`flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-[13px] font-medium transition-colors ${
-                    isActive
-                      ? 'border-[#2A2A30] bg-[#1B1B1F] text-[#FAFAFA]'
-                      : 'border-transparent text-[#B4B4BC] hover:bg-[#141417] hover:text-[#FAFAFA]'
-                  }`}
-                >
-                  <Icon
-                    className={`h-4 w-4 shrink-0 ${
-                      isActive ? sectorTextAccent : 'text-[#71717A]'
+                <li key={row.id}>
+                  <button
+                    type="button"
+                    aria-pressed={isSelected}
+                    onMouseEnter={() =>
+                      prefetchSector(row.id === 'all' ? undefined : row.id)
+                    }
+                    onFocus={() =>
+                      prefetchSector(row.id === 'all' ? undefined : row.id)
+                    }
+                    onClick={() => {
+                      onSelectTab('feed');
+                      onSelectSector(row.id);
+                      if (isMobile) onCloseMobile();
+                    }}
+                    className={`flex w-full items-center justify-between rounded-sm px-2 py-1.5 text-left transition-colors ${
+                      isSelected
+                        ? 'bg-[#EFECE4] font-bold text-[#141413]'
+                        : 'text-[#5C5851] hover:bg-[#EFECE4]/60 hover:text-[#141413]'
                     }`}
-                    aria-hidden="true"
-                  />
-                  <span>{label}</span>
-                </button>
+                  >
+                    <span className="flex items-center gap-2 text-[13px]">
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          isSelected ? 'bg-[#B91C1C]' : 'bg-[#CFC8BA]'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span>{row.label}</span>
+                    </span>
+                  </button>
+                </li>
               );
             })}
-          </div>
-        </nav>
+          </ul>
+        </section>
 
-        {/* Tracked Competitors */}
-        <section aria-label="Takip edilen rakipler">
-          <div className="flex items-center justify-between px-2">
-            <p className="text-[10px] font-semibold tracking-[0.12em] text-[#71717A] uppercase">
+        {/* Mobile-only View Links */}
+        {isMobile && (
+          <section aria-label="Görünümler" className="border-t border-[#E4DFD4] pt-4">
+            <h2 className="section-rule-heading editorial-kicker text-[#5C5851]">
+              Görünümler
+            </h2>
+            <div className="mt-2 space-y-1">
+              {NAV_VIEWS.map(({ id, label, icon: Icon }) => {
+                const isActive = activeTab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onMouseEnter={
+                      id === 'digests'
+                        ? () => prefetchDigests(activeSector)
+                        : undefined
+                    }
+                    onClick={() => {
+                      onSelectTab(id);
+                      onCloseMobile();
+                    }}
+                    className={`flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-[13px] transition-colors ${
+                      isActive
+                        ? 'bg-[#141413] font-semibold text-[#FAF8F4]'
+                        : 'text-[#3A3833] hover:bg-[#EFECE4]'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Tracked Competitors Watchlist (Mockup 1, 2 & 3 TAKİP EDİLEN RAKİPLER) */}
+        <section
+          aria-label="Takip edilen rakipler"
+          className="border-t border-[#E4DFD4] pt-5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="section-rule-heading editorial-kicker text-[#5C5851]">
               Takip Edilen Rakipler
-            </p>
-            <span className="font-mono text-[10px] text-[#71717A] tabular-nums">
-              {sectorCompanies.length}
+            </h2>
+            <span className="font-mono-tabular text-[11px] font-semibold text-[#78736A]">
+              ({scopedCompanies.length})
             </span>
           </div>
 
-          <div className="mt-2 space-y-1">
-            {isFintech && (
+          <div className="mt-2.5 divide-y divide-[#ECE7DD]">
+            {(activeSector === 'all' || activeSector === 'fintech') && (
               <button
                 type="button"
                 aria-pressed={isRegulatoryActive}
@@ -361,43 +258,37 @@ export function Sidebar({
                   onSelectRegulatoryRadar();
                   if (isMobile) onCloseMobile();
                 }}
-                className={`flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-left text-[12.5px] transition-colors ${
+                className={`flex w-full items-center justify-between gap-2 py-2 text-left transition-colors ${
                   isRegulatoryActive
-                    ? 'border-[#F59E0B]/35 bg-[#F59E0B]/10 text-[#FAFAFA]'
-                    : 'border-transparent text-[#B4B4BC] hover:border-[#242428] hover:bg-[#141417] hover:text-[#FAFAFA]'
+                    ? 'bg-[#FEF2F2] px-2 -mx-2 rounded-sm text-[#991B1B]'
+                    : 'text-[#3A3833] hover:text-[#141413]'
                 }`}
               >
                 <span className="flex min-w-0 items-center gap-2">
-                  <Scale
-                    className="h-3.5 w-3.5 shrink-0 text-[#F59E0B]"
-                    aria-hidden="true"
-                  />
-                  <span className="truncate font-medium">BDDK / TCMB Radarı</span>
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[3px] bg-[#991B1B] text-white">
+                    <Scale className="h-3 w-3" aria-hidden="true" />
+                  </span>
+                  <span className="truncate text-[12.5px] font-semibold">
+                    BDDK / TCMB Radarı
+                  </span>
                 </span>
-                <span className="rounded border border-[#F59E0B]/30 bg-[#F59E0B]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#FBBF24]">
+                <span className="shrink-0 rounded-[2px] border border-[#F8C7C7] bg-[#FEF2F2] px-1.5 py-0.5 text-[9.5px] font-bold tracking-wider text-[#991B1B] uppercase">
                   Mevzuat
                 </span>
               </button>
             )}
 
-            {sectorCompanies.map((company) => {
+            {displayedCompanies.map((company) => {
               const isSelected =
                 activeTab === 'feed' && selectedCompany === company.slug;
-              const statusDotClass = company.enabled
-                ? isFintech
-                  ? 'bg-[#22C55E] shadow-[0_0_6px_rgba(34,197,94,0.65)]'
-                  : isGaming
-                    ? 'bg-[#A78BFA] shadow-[0_0_6px_rgba(167,139,250,0.65)]'
-                    : 'bg-[#38BDF8] shadow-[0_0_6px_rgba(56,189,248,0.65)]'
-                : 'bg-[#3F3F46]';
-
+              const badge = getCompanyBrandBadge(company.slug, company.name);
               return (
                 <div
                   key={company.id}
-                  className={`group flex items-center justify-between gap-1 rounded-lg border px-2 py-1.5 transition-colors ${
+                  className={`group flex items-center justify-between gap-1.5 py-2 transition-colors ${
                     isSelected
-                      ? 'border-[#32323A] bg-[#1B1B1F] text-[#FAFAFA]'
-                      : 'border-transparent text-[#B4B4BC] hover:border-[#222227] hover:bg-[#141417] hover:text-[#FAFAFA]'
+                      ? 'bg-[#EFECE4] px-2 -mx-2 rounded-sm'
+                      : 'hover:bg-[#EFECE4]/50 hover:px-1.5 hover:-mx-1.5 hover:rounded-sm'
                   }`}
                 >
                   <button
@@ -407,102 +298,182 @@ export function Sidebar({
                       onSelectCompany(isSelected ? undefined : company.slug);
                       if (isMobile) onCloseMobile();
                     }}
-                    className="flex min-w-0 flex-1 items-center gap-2 text-left text-[12.5px]"
+                    className="flex min-w-0 flex-1 items-center gap-2 text-left"
                   >
                     <span
-                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusDotClass}`}
-                      title={company.enabled ? 'Aktif takip' : 'Pasif'}
+                      className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[3px] font-display text-[9px] font-extrabold tracking-tight"
+                      style={{
+                        backgroundColor: badge.bg,
+                        color: badge.text,
+                      }}
                       aria-hidden="true"
-                    />
-                    <span className="truncate font-medium">{company.name}</span>
+                    >
+                      {badge.monogram}
+                    </span>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline gap-1">
+                        <span
+                          className={`truncate text-[12.5px] leading-tight ${
+                            isSelected
+                              ? 'font-bold text-[#B91C1C]'
+                              : company.enabled
+                                ? 'font-semibold text-[#141413]'
+                                : 'font-medium text-[#6E6A63]'
+                          }`}
+                        >
+                          {company.name}
+                        </span>
+                        <span className="shrink-0 font-mono-tabular text-[9.5px] text-[#8A847A]">
+                          {company.region === 'tr' ? 'TR' : 'GL'}
+                        </span>
+                      </div>
+
+                      <div className="mt-0.5 flex items-center gap-1.5 text-[10.5px] text-[#78736A]">
+                        <span className="font-mono-tabular">
+                          {company.insight_count > 0
+                            ? `${company.insight_count} sinyal`
+                            : company.enabled
+                              ? 'aktif takip'
+                              : 'izlemede'}
+                        </span>
+                        {company.latest_rating !== null && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="inline-flex items-center gap-0.5 font-mono-tabular text-[#5C5851]">
+                              <Star
+                                className="h-2.5 w-2.5 fill-[#C27803] text-[#C27803]"
+                                aria-hidden="true"
+                              />
+                              {company.latest_rating.toFixed(1)}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
                   </button>
 
                   <div className="flex shrink-0 items-center gap-1">
-                    <span
-                      className="rounded border border-[#242428] bg-[#141417] px-1 py-0.5 font-mono text-[9px] leading-none font-semibold text-[#71717A]"
-                      title={company.region === 'tr' ? 'Türkiye' : 'Global'}
-                    >
-                      {company.region === 'tr' ? 'TR' : 'GL'}
-                    </span>
-                    <span className="rounded bg-[#18181C] px-1.5 py-0.5 font-mono text-[10px] text-[#71717A] tabular-nums">
-                      {company.insight_count}
-                    </span>
+                    {company.insight_count > 0 && (
+                      <MiniActivitySparkline
+                        slug={company.slug}
+                        count={company.insight_count}
+                        rating={company.latest_rating}
+                      />
+                    )}
                     <button
                       type="button"
-                      aria-label={`${company.name} detayını aç`}
-                      title={`${company.name} detayını aç`}
+                      aria-label={`${company.name} şirket profilini aç`}
+                      title={`${company.name} mağaza metrikleri & sürüm geçmişi`}
                       onMouseEnter={() => prefetchCompanySnapshots(company.slug)}
                       onFocus={() => prefetchCompanySnapshots(company.slug)}
                       onClick={() => {
                         onOpenCompanyDrawer(company.slug);
                         if (isMobile) onCloseMobile();
                       }}
-                      className="rounded border border-transparent p-1 text-[#71717A] transition-colors hover:border-[#32323A] hover:bg-[#1F1F24] hover:text-[#FAFAFA]"
+                      className="rounded-sm p-1 text-[#78736A] transition-colors hover:bg-white hover:text-[#141413]"
                     >
-                      <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
               );
             })}
           </div>
+
+          {scopedCompanies.length > visibleLimit && (
+            <button
+              type="button"
+              onClick={() => setShowAllCompanies((prev) => !prev)}
+              className="mt-2.5 inline-flex w-full items-center justify-center gap-1 rounded-sm border border-[#DDD7CA] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#3A3833] transition-colors hover:border-[#141413] hover:text-[#141413]"
+            >
+              {showAllCompanies ? (
+                <>
+                  <span>Daha az göster</span>
+                  <ChevronUp className="h-3 w-3" aria-hidden="true" />
+                </>
+              ) : (
+                <>
+                  <span>+{hiddenCount} rakip daha göster</span>
+                  <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                </>
+              )}
+            </button>
+          )}
         </section>
-      </div>
 
-      {/* Bottom Status Card */}
-      <div className="shrink-0 border-t border-[#202024] p-3">
-        <div className="dot-grid-card rounded-xl border border-[#242428] bg-[#141416] p-3">
-          <div className="flex items-center justify-between gap-2">
-            <SidebarDataSourceBadge dataSource={dataSource} />
-            <span className="font-mono text-[11px] font-semibold text-[#FAFAFA] tabular-nums">
-              {enabledCount}/{trackedCount}
-            </span>
-          </div>
-
-          <div className="mt-2.5">
-            <div className="flex items-center justify-between text-[10px] text-[#71717A]">
-              <span>Aktif Rakip Kapsamı</span>
-              <span className="tabular-nums">%{coveragePct}</span>
+        {/* Compact Editorial Market Pulse Box (30-Day Telemetry) */}
+        <section
+          aria-label="Piyasa nabzı özeti"
+          className="border-t border-[#E4DFD4] pt-5"
+        >
+          <h2 className="section-rule-heading editorial-kicker text-[#5C5851]">
+            Piyasa Nabzı · 30 Gün
+          </h2>
+          <dl className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-[#DFD9CC] bg-[#DFD9CC]">
+            <div className="bg-[#FAF8F4] p-2.5">
+              <dt className="text-[10px] font-semibold tracking-wider text-[#78736A] uppercase">
+                Sinyal
+              </dt>
+              <dd className="mt-1 font-display text-lg leading-none font-extrabold text-[#141413] tabular-nums">
+                {stats ? stats.total_insights : '—'}
+              </dd>
             </div>
-            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#202024]">
-              <div
-                className={`h-full rounded-full transition-all duration-300 ${
-                  isFintech
-                    ? 'bg-[#22C55E]'
-                    : isGaming
-                      ? 'bg-[#818CF8]'
-                      : 'bg-[#38BDF8]'
-                }`}
-                style={{ width: `${coveragePct}%` }}
-              />
+            <div className="bg-[#FAF8F4] p-2.5">
+              <dt className="text-[10px] font-semibold tracking-wider text-[#78736A] uppercase">
+                Kritik (4–5)
+              </dt>
+              <dd className="mt-1 font-display text-lg leading-none font-extrabold text-[#B91C1C] tabular-nums">
+                {stats ? stats.high_impact_count : '—'}
+              </dd>
             </div>
-          </div>
-        </div>
+            <div className="bg-[#FAF8F4] p-2.5">
+              <dt className="text-[10px] font-semibold tracking-wider text-[#78736A] uppercase">
+                Anomali
+              </dt>
+              <dd className="mt-1 font-display text-lg leading-none font-extrabold text-[#92400E] tabular-nums">
+                {stats ? stats.anomaly_count : '—'}
+              </dd>
+            </div>
+            <div className="bg-[#FAF8F4] p-2.5">
+              <dt className="text-[10px] font-semibold tracking-wider text-[#78736A] uppercase">
+                Aktif Rakip
+              </dt>
+              <dd className="mt-1 font-mono-tabular text-sm leading-tight font-bold text-[#141413]">
+                {enabledCount}/{trackedCount}
+              </dd>
+            </div>
+          </dl>
+        </section>
       </div>
     </div>
   );
 
   return (
     <>
-      {/* Desktop Fixed Rail */}
-      <aside
-        aria-label="Ana kenar çubuğu"
-        className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[256px] lg:shrink-0 lg:flex-col lg:border-r lg:border-[#202024]"
-      >
-        {renderRailContent(false)}
-      </aside>
+      {/* Desktop Sticky Left Editorial Rail */}
+      {!desktopHidden && (
+        <aside
+          aria-label="Sektör ve rakip listesi"
+          className="hidden lg:block lg:w-[244px] lg:shrink-0 lg:border-r lg:border-[#E4DFD4] lg:pr-6"
+        >
+          <div className="lg:sticky lg:top-[116px] lg:max-h-[calc(100vh-132px)] lg:overflow-y-auto lg:pr-1 no-scrollbar">
+            {renderRailContent(false)}
+          </div>
+        </aside>
+      )}
 
       {/* Mobile Slide-Over Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-black/75 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#141413]/55 backdrop-blur-[2px]"
             onClick={onCloseMobile}
             aria-hidden="true"
           />
           <aside
-            aria-label="Mobil navigasyon menüsü"
-            className="relative z-10 flex h-full w-[272px] max-w-[85vw] flex-col border-r border-[#242428] bg-[#0C0C0E] shadow-2xl"
+            aria-label="Mobil rakip ve bölüm menüsü"
+            className="relative z-10 flex h-full w-[296px] max-w-[86vw] flex-col border-r border-[#CFC8BA] bg-[#F7F5F0] shadow-2xl"
           >
             {renderRailContent(true)}
           </aside>
@@ -512,51 +483,44 @@ export function Sidebar({
   );
 }
 
-function SidebarDataSourceBadge({
-  dataSource,
+/** Crisp 28x14 editorial sparkline reflecting signal volume & store health */
+function MiniActivitySparkline({
+  slug,
+  count,
+  rating,
 }: {
-  dataSource: DataSource | null;
+  slug: string;
+  count: number;
+  rating: number | null;
 }) {
-  if (dataSource === 'supabase') {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#4ADE80]">
-        <span
-          className="h-1.5 w-1.5 rounded-full bg-[#22C55E] shadow-[0_0_8px_#22C55E]"
-          aria-hidden="true"
-        />
-        Canlı Supabase
-      </span>
-    );
-  }
+  const seed = hashString(slug);
+  const strokeColor =
+    count >= 4 ? '#B91C1C' : rating !== null && rating >= 4.4 ? '#047857' : '#5C5851';
 
-  if (dataSource === 'local') {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#4ADE80]">
-        <span
-          className="h-1.5 w-1.5 rounded-full bg-[#22C55E] shadow-[0_0_8px_#22C55E]"
-          aria-hidden="true"
-        />
-        Canlı Lokal AI
-      </span>
-    );
-  }
-
-  if (dataSource === 'mock') {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#FBBF24]">
-        <span
-          className="h-1.5 w-1.5 rounded-full bg-[#F59E0B] shadow-[0_0_8px_#F59E0B]"
-          aria-hidden="true"
-        />
-        Önizleme Modu
-      </span>
-    );
-  }
+  const pts = [0, 1, 2, 3, 4, 5].map((i) => {
+    const x = i * 5.2 + 1;
+    const baseWave = ((seed >> (i * 3)) & 7) / 7;
+    const trendLift = i === 5 ? Math.min(1, count / 6) : baseWave * 0.75;
+    const y = 13 - Math.round(trendLift * 10);
+    return `${x.toFixed(1)},${y}`;
+  });
 
   return (
-    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#71717A]">
-      <span className="h-1.5 w-1.5 rounded-full bg-[#52525B]" aria-hidden="true" />
-      Bağlanıyor
-    </span>
+    <svg
+      width="28"
+      height="14"
+      viewBox="0 0 28 14"
+      fill="none"
+      aria-hidden="true"
+      className="shrink-0 opacity-85"
+    >
+      <polyline
+        points={pts.join(' ')}
+        stroke={strokeColor}
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }

@@ -3,6 +3,7 @@ import type {
   DigestSector,
   DominantSentiment,
   EvidenceSnippet,
+  InsightOut,
   ItemType,
   Region,
   RunStatus,
@@ -13,7 +14,16 @@ import type {
   TargetMetric,
 } from '../types/api';
 
+export type SectorFilter = Sector | 'all';
+
 export const SECTOR_LABELS: Record<Sector, string> = {
+  fintech: 'Fintech',
+  gaming: 'Mobil Oyun',
+  mobile_apps: 'Mobil Uygulama',
+};
+
+export const SECTOR_FILTER_LABELS: Record<SectorFilter, string> = {
+  all: 'Ana Akış',
   fintech: 'Fintech',
   gaming: 'Mobil Oyun',
   mobile_apps: 'Mobil Uygulama',
@@ -47,6 +57,16 @@ export const SIGNAL_TYPE_LABELS: Record<SignalType, string> = {
   market_move: 'Pazar Hamlesi',
 };
 
+export const SIGNAL_TYPE_SHORT_LABELS: Record<SignalType, string> = {
+  feature_launch: 'ÖZELLİK',
+  ux_friction: 'UX SÜRTÜNMESİ',
+  monetization: 'GELİR MODELİ',
+  pricing_change: 'FİYAT / KOMİSYON',
+  regulatory: 'REGÜLASYON',
+  liveops: 'LIVEOPS',
+  market_move: 'PAZAR HAMLESİ',
+};
+
 export const SIGNAL_TYPE_OPTIONS: SignalType[] = [
   'feature_launch',
   'ux_friction',
@@ -76,9 +96,9 @@ export const TARGET_METRIC_OPTIONS: TargetMetric[] = [
 ];
 
 export const SENTIMENT_LABELS: Record<DominantSentiment, string> = {
-  positive: 'Olumlu Tepki',
-  mixed: 'Karışık Tepki',
-  negative: 'Olumsuz Tepki',
+  positive: 'Olumlu',
+  mixed: 'Karışık',
+  negative: 'Olumsuz',
 };
 
 export const ITEM_TYPE_LABELS: Record<ItemType, string> = {
@@ -86,8 +106,8 @@ export const ITEM_TYPE_LABELS: Record<ItemType, string> = {
   release_note: 'Sürüm Notu',
   store_review: 'Mağaza Yorumu',
   blog_post: 'Blog Yazısı',
-  page_diff: 'Sayfa Diff',
-  youtube_video: 'YouTube Duyurusu',
+  page_diff: 'Sayfa Değişimi',
+  youtube_video: 'YouTube',
   regulatory: 'Regülasyon',
 };
 
@@ -110,80 +130,102 @@ export const RUN_STATUS_LABELS: Record<RunStatus, string> = {
 };
 
 export function getSectorBadgeClass(sector: Sector | null): string {
-  if (sector === 'fintech') {
-    return 'pill-emerald';
-  }
-  if (sector === 'gaming') {
-    return 'pill-violet';
-  }
-  if (sector === 'mobile_apps') {
-    return 'pill-sky';
-  }
-  return 'pill-amber';
+  if (sector === 'fintech') return 'tag-emerald';
+  if (sector === 'gaming') return 'tag-plum';
+  if (sector === 'mobile_apps') return 'tag-blue';
+  return 'tag-amber';
 }
 
 export function getSignalBadgeClass(signalType: SignalType): string {
   switch (signalType) {
     case 'feature_launch':
-      return 'pill-emerald';
+      return 'tag-emerald';
     case 'ux_friction':
-      return 'pill-rose';
+      return 'tag-crimson';
     case 'monetization':
     case 'pricing_change':
-      return 'pill-amber';
+      return 'tag-amber';
     case 'liveops':
-      return 'pill-violet';
+      return 'tag-plum';
     case 'regulatory':
-      return 'pill-sky';
+      return 'tag-blue';
     case 'market_move':
     default:
-      return 'pill-neutral';
+      return 'tag-stone';
   }
 }
 
 export function getSignalColorHex(signalType: SignalType | string): string {
   switch (signalType) {
     case 'feature_launch':
-      return '#22c55e';
+      return '#047857';
     case 'ux_friction':
-      return '#f43f5e';
+      return '#B91C1C';
     case 'monetization':
     case 'pricing_change':
-      return '#f59e0b';
+      return '#B45309';
     case 'liveops':
-      return '#a855f7';
+      return '#6D28D9';
     case 'regulatory':
-      return '#38bdf8';
+      return '#1D4ED8';
     case 'market_move':
     default:
-      return '#a1a1aa';
+      return '#57534E';
   }
 }
 
 export function getSentimentBadgeClass(sentiment: DominantSentiment): string {
   switch (sentiment) {
     case 'positive':
-      return 'pill-emerald';
+      return 'tag-emerald';
     case 'negative':
-      return 'pill-rose';
+      return 'tag-crimson';
     case 'mixed':
     default:
-      return 'pill-amber';
+      return 'tag-amber';
   }
 }
 
 export function getRunStatusBadgeClass(status: RunStatus): string {
   switch (status) {
     case 'success':
-      return 'pill-emerald';
+      return 'tag-emerald';
     case 'partial':
-      return 'pill-amber';
+      return 'tag-amber';
     case 'failed':
-      return 'pill-rose';
+      return 'tag-crimson';
     case 'running':
     default:
-      return 'pill-violet';
+      return 'tag-blue';
   }
+}
+
+export function getImpactLabel(score: number): string {
+  const clamped = Math.max(1, Math.min(5, Math.round(score)));
+  if (clamped >= 5) return 'ÇOK KRİTİK';
+  if (clamped === 4) return 'KRİTİK';
+  if (clamped === 3) return 'ORTA ETKİ';
+  return 'DÜŞÜK ETKİ';
+}
+
+export function normalizeSentimentPercent(rawScore: number): number {
+  const normalized =
+    rawScore < 0 ? (rawScore + 1) / 2 : rawScore <= 1 ? rawScore : rawScore / 100;
+  return Math.max(0, Math.min(100, Math.round(normalized * 100)));
+}
+
+export function estimateReadingMinutes(insight: InsightOut): number {
+  const words = [
+    insight.title,
+    insight.feature_summary,
+    insight.pm_takeaway,
+    ...insight.evidence_snippets.map((s) => `${s.title} ${s.excerpt}`),
+  ]
+    .join(' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+  return Math.max(1, Math.min(8, Math.ceil(words / 110)));
 }
 
 const KNOWN_MODELS: Record<string, string> = {
@@ -199,6 +241,7 @@ const KNOWN_MODELS: Record<string, string> = {
   'deepseek-chat': 'DeepSeek V3',
   'qwen-2.5-72b-instruct': 'Qwen 2.5 72B',
   'qwen3-32b': 'Qwen 3 32B',
+  free: 'Kestrel Sentez',
 };
 
 export function formatModelLabel(modelUsed: string): string {
@@ -260,6 +303,13 @@ const compactDateFormatter = new Intl.DateTimeFormat('tr-TR', {
   month: 'short',
 });
 
+const mastheadDateFormatter = new Intl.DateTimeFormat('tr-TR', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
 export function formatShortDate(iso: string | null | undefined): string {
   if (!iso) return '—';
   const date = new Date(iso);
@@ -279,6 +329,10 @@ export function formatDateTime(iso: string | null | undefined): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
   return dateTimeFormatter.format(date);
+}
+
+export function formatMastheadDate(date = new Date()): string {
+  return mastheadDateFormatter.format(date);
 }
 
 export function formatDuration(

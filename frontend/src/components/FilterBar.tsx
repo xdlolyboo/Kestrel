@@ -4,20 +4,22 @@ import {
   TARGET_METRIC_LABELS,
   TARGET_METRIC_OPTIONS,
   getSignalColorHex,
+  type SectorFilter,
 } from '../lib/labels';
 import type {
   CompanyOut,
   FeedQueryParams,
   Region,
-  Sector,
   SignalType,
+  StatsSummaryResponse,
   TargetMetric,
 } from '../types/api';
 
 interface FilterBarProps {
-  activeSector: Sector;
+  activeSector: SectorFilter;
   filters: FeedQueryParams;
   companies: CompanyOut[];
+  stats: StatsSummaryResponse | null;
   totalResults: number;
   loading: boolean;
   onChange: (next: FeedQueryParams) => void;
@@ -29,12 +31,22 @@ interface SignalPill {
   label: string;
 }
 
-const FINTECH_PILLS: SignalPill[] = [
+const ALL_PILLS: SignalPill[] = [
   { value: undefined, label: 'Tümü' },
+  { value: 'ux_friction', label: 'UX Sürtünmesi' },
   { value: 'feature_launch', label: 'Özellik Lansmanı' },
+  { value: 'monetization', label: 'Gelir Modeli' },
   { value: 'pricing_change', label: 'Fiyat / Komisyon' },
   { value: 'regulatory', label: 'Regülasyon' },
+  { value: 'market_move', label: 'Pazar Hamlesi' },
+];
+
+const FINTECH_PILLS: SignalPill[] = [
+  { value: undefined, label: 'Tümü' },
   { value: 'ux_friction', label: 'UX Sürtünmesi' },
+  { value: 'pricing_change', label: 'Fiyat / Komisyon' },
+  { value: 'feature_launch', label: 'Özellik Lansmanı' },
+  { value: 'regulatory', label: 'Regülasyon' },
   { value: 'market_move', label: 'Pazar Hamlesi' },
 ];
 
@@ -42,17 +54,17 @@ const GAMING_PILLS: SignalPill[] = [
   { value: undefined, label: 'Tümü' },
   { value: 'liveops', label: 'LiveOps' },
   { value: 'monetization', label: 'Gelir Modeli' },
-  { value: 'feature_launch', label: 'Özellik Lansmanı' },
   { value: 'ux_friction', label: 'UX Sürtünmesi' },
+  { value: 'feature_launch', label: 'Özellik Lansmanı' },
   { value: 'market_move', label: 'Pazar Hamlesi' },
 ];
 
 const MOBILE_APPS_PILLS: SignalPill[] = [
   { value: undefined, label: 'Tümü' },
-  { value: 'feature_launch', label: 'Özellik Lansmanı' },
   { value: 'monetization', label: 'Gelir Modeli' },
-  { value: 'pricing_change', label: 'Fiyat / Komisyon' },
   { value: 'ux_friction', label: 'UX Sürtünmesi' },
+  { value: 'pricing_change', label: 'Fiyat / Komisyon' },
+  { value: 'feature_launch', label: 'Özellik Lansmanı' },
   { value: 'market_move', label: 'Pazar Hamlesi' },
 ];
 
@@ -66,6 +78,7 @@ export const FilterBar = memo(function FilterBar({
   activeSector,
   filters,
   companies,
+  stats,
   totalResults,
   loading,
   onChange,
@@ -73,17 +86,13 @@ export const FilterBar = memo(function FilterBar({
 }: FilterBarProps) {
   const metricId = useId();
   const signalPills =
-    activeSector === 'fintech'
-      ? FINTECH_PILLS
-      : activeSector === 'gaming'
-        ? GAMING_PILLS
-        : MOBILE_APPS_PILLS;
-  const activePillClass =
-    activeSector === 'fintech'
-      ? 'border-[#22C55E]/40 bg-[#22C55E]/12 text-[#FAFAFA]'
-      : activeSector === 'gaming'
-        ? 'border-[#818CF8]/40 bg-[#818CF8]/14 text-[#FAFAFA]'
-        : 'border-[#38BDF8]/40 bg-[#38BDF8]/12 text-[#FAFAFA]';
+    activeSector === 'all'
+      ? ALL_PILLS
+      : activeSector === 'fintech'
+        ? FINTECH_PILLS
+        : activeSector === 'gaming'
+          ? GAMING_PILLS
+          : MOBILE_APPS_PILLS;
 
   const activeCompanyName = useMemo(() => {
     if (!filters.company) return null;
@@ -103,19 +112,25 @@ export const FilterBar = memo(function FilterBar({
 
   return (
     <section
-      aria-label="İstihbarat filtreleri"
-      className="surface-card rounded-xl border border-carbon px-3.5 py-2.5"
+      aria-label="Sinyal filtreleri"
+      className="border-b border-[#E4DFD4] bg-[#F7F5F0] py-2.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        {/* Left: Sector-tailored Signal Pills */}
+        {/* Left: Editorial Topic Tags */}
         <div
           role="group"
-          aria-label="Sinyal türü filtresi"
+          aria-label="Sinyal kategorisi"
           className="flex flex-wrap items-center gap-1.5"
         >
+          <span className="mr-1 hidden text-[11px] font-semibold tracking-[0.06em] text-[#78736A] uppercase sm:inline">
+            Konular:
+          </span>
           {signalPills.map((pill) => {
             const isActive = filters.signal_type === pill.value;
             const dotColor = pill.value ? getSignalColorHex(pill.value) : null;
+            const count = pill.value
+              ? (stats?.by_signal_type[pill.value] ?? 0)
+              : null;
             return (
               <button
                 key={pill.label}
@@ -128,31 +143,40 @@ export const FilterBar = memo(function FilterBar({
                     offset: 0,
                   })
                 }
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${
                   isActive
-                    ? activePillClass
-                    : 'border-[#242428] bg-[#111114] text-body hover:border-[#32323A] hover:text-ink'
+                    ? 'border-[#141413] bg-[#141413] text-[#FAF8F4]'
+                    : 'border-[#DDD7CA] bg-white text-[#3A3833] hover:border-[#141413] hover:text-[#141413]'
                 }`}
               >
                 {dotColor && (
                   <span
                     className="h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: dotColor }}
+                    style={{
+                      backgroundColor: isActive ? '#FAF8F4' : dotColor,
+                    }}
                     aria-hidden="true"
                   />
                 )}
                 <span>{pill.label}</span>
+                {count !== null && count > 0 && (
+                  <span
+                    className={`font-mono-tabular text-[10px] ${
+                      isActive ? 'text-[#FAF8F4]/75' : 'text-[#78736A]'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
 
-        {/* Right: AARRR Select, Region Pills, Company Chip, Reset & Count */}
+        {/* Right: Active Company Chip, Region, AARRR, Reset, Count */}
         <div className="flex flex-wrap items-center gap-2">
-          {/* Active Company Chip (selected from Sidebar) */}
           {activeCompanyName && (
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#32323A] bg-[#1C1C20] px-2.5 py-1 text-xs font-semibold text-ink">
-              <span className="text-[10px] text-muted-ink uppercase">Rakip:</span>
+            <span className="inline-flex items-center gap-1.5 rounded-sm border border-[#B91C1C]/30 bg-[#FEF2F2] px-2.5 py-1 text-[11.5px] font-bold text-[#991B1B]">
               <span>{activeCompanyName}</span>
               <button
                 type="button"
@@ -164,18 +188,18 @@ export const FilterBar = memo(function FilterBar({
                   })
                 }
                 aria-label={`${activeCompanyName} filtresini kaldır`}
-                className="rounded p-0.5 text-muted-ink transition-colors hover:text-ink"
+                className="rounded p-0.5 text-[#991B1B] hover:bg-[#FECACA]/60"
               >
                 <X className="h-3 w-3" aria-hidden="true" />
               </button>
             </span>
           )}
 
-          {/* Region Pills */}
+          {/* Region Toggle */}
           <div
             role="group"
             aria-label="Bölge filtresi"
-            className="inline-flex items-center rounded-lg border border-[#242428] bg-[#111114] p-0.5"
+            className="inline-flex items-center rounded-sm border border-[#DDD7CA] bg-white p-0.5"
           >
             {REGION_OPTIONS.map((option) => {
               const active = (filters.region ?? 'all') === option.value;
@@ -191,10 +215,10 @@ export const FilterBar = memo(function FilterBar({
                       offset: 0,
                     })
                   }
-                  className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                  className={`rounded-[2px] px-2 py-0.5 text-[11px] font-semibold transition-colors ${
                     active
-                      ? 'bg-[#1F1F25] text-[#FAFAFA]'
-                      : 'text-[#71717A] hover:text-[#FAFAFA]'
+                      ? 'bg-[#141413] text-[#FAF8F4]'
+                      : 'text-[#5C5851] hover:text-[#141413]'
                   }`}
                 >
                   {option.label}
@@ -203,7 +227,7 @@ export const FilterBar = memo(function FilterBar({
             })}
           </div>
 
-          {/* Compact AARRR Select */}
+          {/* AARRR Target Metric Select */}
           <div className="flex items-center">
             <label htmlFor={metricId} className="sr-only">
               AARRR Hedef Metrik
@@ -218,7 +242,7 @@ export const FilterBar = memo(function FilterBar({
                   offset: 0,
                 })
               }
-              className="h-8 rounded-lg border border-[#242428] bg-[#111114] px-2.5 text-xs font-medium text-body transition-colors hover:border-[#32323A] focus:border-[#32323A] focus:text-ink focus:outline-none"
+              className="h-7.5 rounded-sm border border-[#DDD7CA] bg-white px-2 text-[11.5px] font-medium text-[#3A3833] transition-colors hover:border-[#141413] focus:border-[#141413] focus:outline-none"
             >
               <option value="">AARRR: Tümü</option>
               {TARGET_METRIC_OPTIONS.map((metric) => (
@@ -233,7 +257,7 @@ export const FilterBar = memo(function FilterBar({
             <button
               type="button"
               onClick={onReset}
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#242428] bg-[#111114] px-2.5 text-xs font-semibold text-body transition-colors hover:border-[#32323A] hover:text-ink"
+              className="inline-flex h-7.5 items-center gap-1 rounded-sm border border-[#DDD7CA] bg-white px-2 text-[11.5px] font-semibold text-[#5C5851] transition-colors hover:border-[#141413] hover:text-[#141413]"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
               <span>Sıfırla</span>
@@ -242,9 +266,9 @@ export const FilterBar = memo(function FilterBar({
 
           <p
             aria-live="polite"
-            className="pl-1 font-mono text-[11px] font-medium text-muted-ink tabular-nums"
+            className="pl-0.5 font-mono-tabular text-[11px] font-medium text-[#6E6A63]"
           >
-            {loading ? 'Güncelleniyor...' : `${totalResults} sinyal`}
+            {loading ? 'Yükleniyor...' : `${totalResults} haber`}
           </p>
         </div>
       </div>

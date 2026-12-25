@@ -1,27 +1,47 @@
 @import "tailwindcss";
 
 :root {
-  --bg-rail: #0c0c0e;
-  --bg-canvas: #111113;
-  --bg-card: #161618;
-  --bg-elevated: #1c1c20;
-  --bg-recessed: #111114;
-  --border-subtle: #242428;
-  --border-strong: #32323a;
-  --text-primary: #fafafa;
-  --text-secondary: #b4b4bc;
-  --text-muted: #71717a;
-  color-scheme: dark;
+  /* Editorial Archival Paper Palette */
+  --bg-paper: #f7f5f0;
+  --bg-surface: #ffffff;
+  --bg-surface-warm: #fbfaf7;
+  --bg-inset: #f0ede6;
+  --bg-takeaway: #fdf8eb;
+
+  /* Crisp Newsprint Rules */
+  --rule-hairline: #e4dfd4;
+  --rule-strong: #cfc8ba;
+  --rule-ink: #141413;
+
+  /* Ink Hierarchy */
+  --ink-primary: #141413;
+  --ink-body: #3a3833;
+  --ink-secondary: #5c5851;
+  --ink-muted: #78736a;
+
+  /* Kestrel Editorial Crimson */
+  --crimson: #b91c1c;
+  --crimson-dark: #991b1b;
+  --crimson-soft: #fef2f2;
+  --crimson-border: #fecaca;
+
+  /* Font Stacks */
+  --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: 'Newsreader', Georgia, Cambria, 'Times New Roman', serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  color-scheme: light;
 }
 
-/* Unlayered so Carbon/Obsidian theme variables override any body utility classes */
 html,
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  background-color: var(--bg-canvas);
-  color: var(--text-primary);
+  font-family: var(--font-sans);
+  background-color: var(--bg-paper);
+  color: var(--ink-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 @layer base {
@@ -31,180 +51,173 @@ body {
     cursor: pointer;
   }
 
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--crimson);
+    outline-offset: 2px;
+  }
+
   select option,
   select optgroup {
-    background-color: #161618;
-    color: #fafafa;
+    background-color: #ffffff;
+    color: #141413;
   }
 }
 
 @layer utilities {
-  .text-ink {
-    color: var(--text-primary);
+  .font-display {
+    font-family: var(--font-display);
   }
 
-  .text-body {
-    color: var(--text-secondary);
+  .font-editorial {
+    font-family: var(--font-serif);
   }
 
-  .text-muted-ink {
-    color: var(--text-muted);
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
   }
 
-  .border-carbon {
-    border-color: var(--border-subtle);
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
 
-  .border-carbon-strong {
-    border-color: var(--border-strong);
+  .editorial-kicker {
+    font-family: var(--font-sans);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 }
 
 @layer components {
-  .surface-card {
-    background-color: var(--bg-card);
-    border-color: var(--border-subtle);
+  /* Editorial Section Divider Header */
+  .section-rule-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
   }
 
-  .surface-elevated {
-    background-color: var(--bg-elevated);
-    border-color: var(--border-subtle);
+  .section-rule-heading::before {
+    content: "";
+    width: 1rem;
+    height: 2px;
+    background-color: var(--crimson);
+    flex-shrink: 0;
   }
 
-  .surface-recessed {
-    background-color: var(--bg-recessed);
-    border-color: var(--border-subtle);
+  /* Crisp Editorial Semantic Tags (Zero AI neon glow) */
+  .tag-crimson {
+    background-color: #fef2f2;
+    color: #991b1b;
+    border-color: #f8c7c7;
   }
 
-  .dot-grid-card {
-    background-color: var(--bg-card);
-    background-image: radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px);
-    background-size: 14px 14px;
+  .tag-emerald {
+    background-color: #ecfdf5;
+    color: #065f46;
+    border-color: #a7f3d0;
   }
 
-  /* Glowing Carbon Pill Badges */
-  .pill-emerald {
-    background-color: rgba(34, 197, 94, 0.12);
-    color: #4ade80;
-    border-color: rgba(34, 197, 94, 0.28);
-    box-shadow: 0 0 12px -4px rgba(34, 197, 94, 0.35);
+  .tag-amber {
+    background-color: #fffbeb;
+    color: #92400e;
+    border-color: #fde68a;
   }
 
-  .pill-violet {
-    background-color: rgba(129, 140, 248, 0.13);
-    color: #a78bfa;
-    border-color: rgba(139, 92, 246, 0.3);
-    box-shadow: 0 0 12px -4px rgba(139, 92, 246, 0.35);
+  .tag-blue {
+    background-color: #eff6ff;
+    color: #1e40af;
+    border-color: #bfdbfe;
   }
 
-  .pill-amber {
-    background-color: rgba(245, 158, 11, 0.12);
-    color: #fbbf24;
-    border-color: rgba(245, 158, 11, 0.28);
-    box-shadow: 0 0 12px -4px rgba(245, 158, 11, 0.3);
+  .tag-plum {
+    background-color: #f5f3ff;
+    color: #5b21b6;
+    border-color: #ddd6fe;
   }
 
-  .pill-rose {
-    background-color: rgba(244, 63, 94, 0.13);
-    color: #fb7185;
-    border-color: rgba(244, 63, 94, 0.3);
-    box-shadow: 0 0 12px -4px rgba(244, 63, 94, 0.35);
+  .tag-stone {
+    background-color: #f0ede6;
+    color: #3a3833;
+    border-color: #dbd5c8;
   }
 
-  .pill-sky {
-    background-color: rgba(56, 189, 248, 0.12);
-    color: #38bdf8;
-    border-color: rgba(56, 189, 248, 0.28);
-    box-shadow: 0 0 12px -4px rgba(56, 189, 248, 0.3);
+  /* Warm Newsroom PM Takeaway Note */
+  .takeaway-note {
+    background-color: var(--bg-takeaway);
+    border: 1px solid #eadbb8;
+    border-left: 3px solid #c27803;
   }
 
-  .pill-neutral {
-    background-color: rgba(161, 161, 170, 0.1);
-    color: #b4b4bc;
-    border-color: #2a2a30;
+  .takeaway-note-crimson {
+    background-color: #fef5f4;
+    border: 1px solid #f5d0cc;
+    border-left: 3px solid var(--crimson);
   }
 
-  /* Subtle Carbon Callout Surfaces */
-  .callout-emerald {
-    background-color: rgba(34, 197, 94, 0.06);
-    border-color: rgba(34, 197, 94, 0.24);
-    box-shadow: inset 0 1px 0 0 rgba(34, 197, 94, 0.08);
-  }
-
-  .callout-violet {
-    background-color: rgba(129, 140, 248, 0.07);
-    border-color: rgba(139, 92, 246, 0.26);
-    box-shadow: inset 0 1px 0 0 rgba(167, 139, 250, 0.08);
-  }
-
-  .callout-amber {
-    background-color: rgba(245, 158, 11, 0.07);
-    border-color: rgba(245, 158, 11, 0.25);
-    box-shadow: inset 0 1px 0 0 rgba(245, 158, 11, 0.08);
-  }
-
-  .callout-rose {
-    background-color: rgba(244, 63, 94, 0.08);
-    border-color: rgba(244, 63, 94, 0.26);
-  }
-
-  .callout-sky {
-    background-color: rgba(56, 189, 248, 0.07);
-    border-color: rgba(56, 189, 248, 0.26);
-    box-shadow: inset 0 1px 0 0 rgba(56, 189, 248, 0.08);
-  }
-
-  /* Defer layout/paint for below-the-fold insight cards while keeping initial fold eager */
-  .insight-card-item:nth-of-type(n + 3) {
+  /* Defer layout/paint strictly for below-the-fold archive items */
+  .deferred-story-row {
     content-visibility: auto;
-    contain-intrinsic-size: auto none auto 22rem;
+    contain-intrinsic-size: auto none auto 11rem;
   }
 
   @supports not (content-visibility: auto) {
-    .insight-card-item:nth-of-type(n + 3) {
+    .deferred-story-row {
       contain: layout style paint;
     }
   }
 
-  /* Scope style/layout recalculations inside isolated dashboard widgets */
   .isolated-panel {
     contain: layout style paint;
   }
 }
 
-/* Native <dialog> side-drawer presentation & Carbon backdrop */
+/* Native <dialog> side-drawer presentation (Editorial Light Paper) */
 dialog.pm-drawer {
   margin: 0 0 0 auto;
   padding: 0;
   border: 0;
-  border-left: 1px solid #242428;
+  border-left: 1px solid var(--rule-strong);
   max-width: min(46rem, 100vw);
   width: 100%;
   height: 100dvh;
   max-height: 100dvh;
-  background-color: #141416;
-  color: var(--text-primary);
-  box-shadow: -20px 0 48px rgba(0, 0, 0, 0.72);
+  background-color: var(--bg-paper);
+  color: var(--ink-primary);
+  box-shadow: -20px 0 56px rgba(20, 20, 19, 0.18);
   overflow: hidden;
   overscroll-behavior: contain;
 }
 
 dialog.pm-drawer::backdrop {
-  background-color: rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(6px);
+  background-color: rgba(20, 20, 19, 0.52);
+  backdrop-filter: blur(4px);
   overflow: hidden;
   overscroll-behavior: contain;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   dialog.pm-drawer[open] {
-    animation: drawer-slide-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    animation: drawer-slide-in 190ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   @keyframes drawer-slide-in {
     from {
       opacity: 0;
-      transform: translateX(24px);
+      transform: translateX(22px);
     }
     to {
       opacity: 1;
@@ -213,28 +226,28 @@ dialog.pm-drawer::backdrop {
   }
 }
 
-/* Native <dialog> centered wide modal presentation & Carbon backdrop */
+/* Native <dialog> centered editorial article reader modal */
 dialog.pm-modal {
   margin: auto;
   padding: 0;
-  border: 1px solid #2a2a32;
-  border-radius: 1rem;
-  width: min(62rem, calc(100vw - 2rem));
-  max-width: min(62rem, calc(100vw - 2rem));
-  height: min(88dvh, 56rem);
-  max-height: 90dvh;
-  background-color: #141416;
-  color: var(--text-primary);
+  border: 1px solid var(--rule-strong);
+  border-radius: 0.75rem;
+  width: min(64rem, calc(100vw - 1.5rem));
+  max-width: min(64rem, calc(100vw - 1.5rem));
+  height: min(90dvh, 58rem);
+  max-height: 92dvh;
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
   box-shadow:
-    0 28px 80px rgba(0, 0, 0, 0.78),
-    0 0 0 1px rgba(255, 255, 255, 0.04);
+    0 28px 80px rgba(20, 20, 19, 0.24),
+    0 4px 16px rgba(20, 20, 19, 0.08);
   overflow: hidden;
   overscroll-behavior: contain;
 }
 
 dialog.pm-modal::backdrop {
-  background-color: rgba(0, 0, 0, 0.74);
-  backdrop-filter: blur(8px);
+  background-color: rgba(20, 20, 19, 0.56);
+  backdrop-filter: blur(5px);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -247,7 +260,7 @@ dialog.pm-modal::backdrop {
   @keyframes modal-pop-in {
     from {
       opacity: 0;
-      transform: scale(0.97) translateY(8px);
+      transform: scale(0.98) translateY(8px);
     }
     to {
       opacity: 1;
@@ -256,6 +269,9 @@ dialog.pm-modal::backdrop {
   }
 }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
+@media (forced-colors: active) {
+  [aria-current="page"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }

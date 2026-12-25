@@ -1,18 +1,19 @@
 import { Fragment, useEffect, useState } from 'react';
-import { AlertCircle, Calendar, CheckCircle2, Sparkles } from 'lucide-react';
+import { AlertCircle, Calendar, CheckCircle2, FileText } from 'lucide-react';
 import { fetchDigests, peekDigestsCache } from '../lib/api';
 import {
   DIGEST_SECTOR_LABELS,
-  SECTOR_LABELS,
+  SECTOR_FILTER_LABELS,
   SIGNAL_TYPE_LABELS,
   formatShortDate,
   getSectorBadgeClass,
   getSignalBadgeClass,
+  type SectorFilter,
 } from '../lib/labels';
-import type { DataSource, Sector, WeeklyDigestOut } from '../types/api';
+import type { DataSource, WeeklyDigestOut } from '../types/api';
 
 interface DigestsViewProps {
-  activeSector: Sector;
+  activeSector: SectorFilter;
   onOpenCompany: (slug: string) => void;
   onDataSource?: (source: DataSource) => void;
 }
@@ -22,18 +23,19 @@ export function DigestsView({
   onOpenCompany,
   onDataSource,
 }: DigestsViewProps) {
-  const [trackedSector, setTrackedSector] = useState<Sector>(activeSector);
+  const apiSector = activeSector === 'all' ? undefined : activeSector;
+  const [trackedSector, setTrackedSector] = useState<SectorFilter>(activeSector);
   const [digests, setDigests] = useState<WeeklyDigestOut[]>(
-    () => peekDigestsCache({ sector: activeSector, limit: 12 })?.data.items ?? [],
+    () => peekDigestsCache({ sector: apiSector, limit: 12 })?.data.items ?? [],
   );
   const [loading, setLoading] = useState(
-    () => !peekDigestsCache({ sector: activeSector, limit: 12 }),
+    () => !peekDigestsCache({ sector: apiSector, limit: 12 }),
   );
   const [error, setError] = useState<string | null>(null);
 
   if (activeSector !== trackedSector) {
     setTrackedSector(activeSector);
-    const nextCache = peekDigestsCache({ sector: activeSector, limit: 12 });
+    const nextCache = peekDigestsCache({ sector: apiSector, limit: 12 });
     if (nextCache) {
       setDigests(nextCache.data.items);
       setLoading(false);
@@ -46,7 +48,7 @@ export function DigestsView({
   }
 
   useEffect(() => {
-    const cached = peekDigestsCache({ sector: activeSector, limit: 12 });
+    const cached = peekDigestsCache({ sector: apiSector, limit: 12 });
     if (cached) {
       setDigests(cached.data.items);
       onDataSource?.(cached.data.data_source);
@@ -63,7 +65,7 @@ export function DigestsView({
 
     const controller = new AbortController();
 
-    fetchDigests({ sector: activeSector, limit: 12 }, controller.signal)
+    fetchDigests({ sector: apiSector, limit: 12 }, controller.signal)
       .then((res) => {
         setDigests(res.items);
         onDataSource?.(res.data_source);
@@ -86,88 +88,88 @@ export function DigestsView({
       });
 
     return () => controller.abort();
-  }, [activeSector, onDataSource]);
+  }, [apiSector, onDataSource]);
 
   const sectorSubtitle =
-    activeSector === 'fintech'
-      ? 'TR ve Global Fintech ile BDDK/TCMB dikeyindeki haftalık kritik ürün hareketleri ve PM çıkarımları'
-      : activeSector === 'gaming'
-        ? 'Mobil Oyun dikeyindeki haftalık LiveOps, monetizasyon ve mağaza trend özetleri'
-        : 'Mobil Uygulama dikeyindeki haftalık AI, abonelik, paywall ve mağaza trend özetleri';
-  const sectorDotBg =
-    activeSector === 'fintech'
-      ? 'bg-[#22C55E]'
-      : activeSector === 'gaming'
-        ? 'bg-[#A78BFA]'
-        : 'bg-[#38BDF8]';
+    activeSector === 'all'
+      ? 'Fintech, Mobil Oyun ve Mobil Uygulama dikeylerindeki tüm haftalık yönetici bültenleri'
+      : activeSector === 'fintech'
+        ? 'TR ve Global Fintech ile BDDK/TCMB dikeyindeki haftalık kritik ürün hareketleri ve PM çıkarımları'
+        : activeSector === 'gaming'
+          ? 'Mobil Oyun dikeyindeki haftalık LiveOps, monetizasyon ve mağaza trend özetleri'
+          : 'Mobil Uygulama dikeyindeki haftalık AI, abonelik, paywall ve mağaza trend özetleri';
 
   return (
-    <div className="space-y-5">
-      {/* Section Header */}
-      <div className="dot-grid-card flex flex-col gap-3 rounded-xl border border-[#242428] p-5 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-6">
+      {/* Editorial Section Masthead */}
+      <header className="flex flex-col gap-3 border-b-2 border-[#141413] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-base font-bold text-[#FAFAFA]">
-            {SECTOR_LABELS[activeSector]} — Haftalık Yönetici Özetleri
-          </h2>
-          <p className="mt-1 text-xs text-[#71717A]">{sectorSubtitle}</p>
+          <p className="section-rule-heading editorial-kicker text-[#B91C1C]">
+            Haftalık Brifing Arşivi
+          </p>
+          <h1 className="mt-1 font-display text-2xl font-extrabold tracking-[-0.025em] text-[#141413] sm:text-[28px]">
+            {SECTOR_FILTER_LABELS[activeSector]} — Haftalık Yönetici Özetleri
+          </h1>
+          <p className="mt-1 text-sm text-[#5C5851]">{sectorSubtitle}</p>
         </div>
 
         <span
-          className={`inline-flex w-fit items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${getSectorBadgeClass(activeSector)}`}
+          className={`inline-flex w-fit items-center gap-1.5 rounded-[2px] border px-2.5 py-1 text-[11px] font-bold tracking-[0.06em] uppercase ${
+            activeSector === 'all'
+              ? 'tag-stone'
+              : getSectorBadgeClass(activeSector)
+          }`}
         >
-          <span
-            className={`h-1.5 w-1.5 rounded-full ${sectorDotBg}`}
-            aria-hidden="true"
-          />
+          <FileText className="h-3.5 w-3.5" aria-hidden="true" />
           {DIGEST_SECTOR_LABELS[activeSector]}
         </span>
-      </div>
+      </header>
 
       {loading && (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {[0, 1].map((i) => (
             <div
               key={i}
-              className="h-64 animate-pulse rounded-xl border border-[#242428] bg-[#161618] p-5"
+              className="h-64 animate-pulse rounded-[4px] border border-[#E4DFD4] bg-white p-6"
             />
           ))}
         </div>
       )}
 
       {error && !loading && (
-        <div className="callout-rose flex items-start gap-3 rounded-xl border p-4 text-sm text-[#FAFAFA]">
+        <div className="takeaway-note-crimson flex items-start gap-3 rounded-[4px] p-4 text-sm text-[#141413]">
           <AlertCircle
-            className="mt-0.5 h-5 w-5 shrink-0 text-[#FB7185]"
+            className="mt-0.5 h-5 w-5 shrink-0 text-[#B91C1C]"
             aria-hidden="true"
           />
           <div>
-            <p className="font-semibold">Özetler yüklenemedi</p>
-            <p className="mt-0.5 text-xs text-[#B4B4BC]">{error}</p>
+            <p className="font-bold">Özetler yüklenemedi</p>
+            <p className="mt-0.5 text-xs text-[#5C5851]">{error}</p>
           </div>
         </div>
       )}
 
       {!loading && !error && digests.length === 0 && (
-        <div className="rounded-xl border border-[#242428] bg-[#161618] p-10 text-center">
-          <p className="text-sm font-medium text-[#B4B4BC]">
-            {SECTOR_LABELS[activeSector]} sektörü için henüz haftalık özet oluşturulmamış.
+        <div className="rounded-[4px] border border-[#E4DFD4] bg-white p-10 text-center">
+          <p className="text-sm font-medium text-[#5C5851]">
+            {SECTOR_FILTER_LABELS[activeSector]} için henüz haftalık özet oluşturulmamış.
           </p>
         </div>
       )}
 
       {!loading && !error && digests.length > 0 && (
-        <div className="space-y-5">
+        <div className="space-y-7">
           {digests.map((digest) => (
             <article
               key={digest.id}
-              className="rounded-xl border border-[#242428] bg-[#161618] p-5 sm:p-6"
+              className="rounded-[4px] border border-[#DFD9CC] bg-white p-6 sm:p-8"
             >
-              {/* Meta bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* Briefing Issue Header */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4DFD4] pb-3.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-md border border-[#242428] bg-[#111114] px-2.5 py-1 text-xs font-medium text-[#B4B4BC] tabular-nums">
+                  <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#DDD7CA] bg-[#F7F5F0] px-2.5 py-1 font-mono-tabular text-xs font-semibold text-[#3A3833]">
                     <Calendar
-                      className="h-3.5 w-3.5 text-[#71717A]"
+                      className="h-3.5 w-3.5 text-[#78736A]"
                       aria-hidden="true"
                     />
                     {formatShortDate(digest.week_start)} –{' '}
@@ -175,14 +177,10 @@ export function DigestsView({
                   </span>
 
                   <span
-                    className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                      digest.sector === 'fintech'
-                        ? 'pill-emerald'
-                        : digest.sector === 'gaming'
-                          ? 'pill-violet'
-                          : digest.sector === 'mobile_apps'
-                            ? 'pill-sky'
-                            : 'pill-neutral'
+                    className={`inline-flex items-center rounded-[2px] border px-2 py-0.5 text-[10.5px] font-bold tracking-[0.05em] uppercase ${
+                      digest.sector === 'all'
+                        ? 'tag-stone'
+                        : getSectorBadgeClass(digest.sector)
                     }`}
                   >
                     {DIGEST_SECTOR_LABELS[digest.sector]}
@@ -190,33 +188,29 @@ export function DigestsView({
                 </div>
 
                 {digest.webhook_sent_at && (
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-[#4ADE80]">
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#065F46]">
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Bildirim gönderildi</span>
                   </span>
                 )}
               </div>
 
-              {/* Title */}
-              <h3 className="mt-3 text-lg font-bold text-[#FAFAFA] sm:text-xl">
+              {/* Briefing Title */}
+              <h2 className="mt-4 font-display text-xl leading-snug font-extrabold tracking-[-0.02em] text-[#141413] sm:text-2xl">
                 {digest.title}
-              </h3>
+              </h2>
 
               {/* Highlights Grid */}
               {digest.highlights.length > 0 && (
-                <div className="mt-4">
-                  <h4 className="mb-2.5 flex items-center gap-1.5 text-[11px] font-bold tracking-[0.08em] text-[#71717A] uppercase">
-                    <Sparkles
-                      className="h-3.5 w-3.5 text-[#FBBF24]"
-                      aria-hidden="true"
-                    />
-                    <span>Haftanın Öne Çıkan Sinyalleri</span>
-                  </h4>
-                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+                <div className="mt-5">
+                  <h3 className="section-rule-heading editorial-kicker mb-3 text-[#5C5851]">
+                    Haftanın Öne Çıkan Sinyalleri
+                  </h3>
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {digest.highlights.map((hl, idx) => (
                       <div
                         key={`${digest.id}-hl-${idx}`}
-                        className="flex flex-col justify-between rounded-xl border border-[#242428] bg-[#111114] p-3.5"
+                        className="flex flex-col justify-between rounded-[3px] border border-[#E4DFD4] bg-[#FAF8F4] p-4"
                       >
                         <div>
                           <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -226,34 +220,34 @@ export function DigestsView({
                               <button
                                 type="button"
                                 onClick={() => onOpenCompany(hl.company_slug!)}
-                                className="text-xs font-bold text-[#FAFAFA] hover:text-[#4ADE80] hover:underline"
+                                className="text-xs font-extrabold tracking-[0.03em] text-[#141413] uppercase hover:text-[#B91C1C] hover:underline"
                               >
                                 {hl.company_name}
                               </button>
                             ) : (
-                              <span className="text-xs font-bold text-[#FBBF24]">
+                              <span className="text-xs font-extrabold tracking-[0.03em] text-[#991B1B] uppercase">
                                 {hl.company_name}
                               </span>
                             )}
-                            <span className="rounded border border-[#2A2A30] bg-[#18181C] px-1.5 py-0.5 font-mono text-[10.5px] font-bold text-[#FAFAFA] tabular-nums">
-                              Etki {hl.impact_score}/5
+                            <span className="font-mono-tabular text-[11px] font-bold text-[#B91C1C]">
+                              ETKİ {hl.impact_score}/5
                             </span>
                           </div>
 
                           <div className="mt-2">
                             <span
-                              className={`inline-flex rounded-full border px-2 py-0.5 text-[10.5px] font-semibold ${getSignalBadgeClass(hl.signal_type)}`}
+                              className={`inline-flex rounded-[2px] border px-1.5 py-0.5 text-[10px] font-bold uppercase ${getSignalBadgeClass(hl.signal_type)}`}
                             >
                               {SIGNAL_TYPE_LABELS[hl.signal_type]}
                             </span>
                           </div>
 
-                          <p className="mt-2 text-sm leading-snug font-semibold text-[#FAFAFA]">
+                          <p className="mt-2.5 font-display text-[14.5px] leading-snug font-bold text-[#141413]">
                             {hl.headline}
                           </p>
                         </div>
 
-                        <p className="mt-2.5 border-t border-[#242428] pt-2 text-xs leading-relaxed text-[#B4B4BC]">
+                        <p className="mt-3 border-t border-[#E4DFD4] pt-2.5 text-xs leading-relaxed text-[#5C5851]">
                           {hl.takeaway}
                         </p>
                       </div>
@@ -262,9 +256,9 @@ export function DigestsView({
                 </div>
               )}
 
-              {/* Summary Markdown Body */}
+              {/* Editorial Summary Markdown Body */}
               {digest.summary_markdown && (
-                <div className="mt-5 border-t border-[#242428] pt-4">
+                <div className="mt-6 border-t border-[#E4DFD4] pt-5">
                   <MarkdownSummary content={digest.summary_markdown} />
                 </div>
               )}
@@ -281,7 +275,7 @@ function renderInlineBold(text: string) {
   return parts.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
-        <strong key={idx} className="font-semibold text-[#FAFAFA]">
+        <strong key={idx} className="font-bold text-[#141413]">
           {part.slice(2, -2)}
         </strong>
       );
@@ -327,11 +321,14 @@ function MarkdownSummary({ content }: { content: string }) {
   flushList();
 
   return (
-    <div className="space-y-2.5 text-[14px] leading-relaxed text-[#B4B4BC]">
+    <div className="max-w-3xl space-y-3 text-[15px] leading-[1.7] text-[#3A3833]">
       {blocks.map((block, idx) => {
         if (block.type === 'heading') {
           return (
-            <h4 key={idx} className="pt-1 text-sm font-bold text-[#FAFAFA]">
+            <h4
+              key={idx}
+              className="pt-2 font-display text-base font-bold text-[#141413]"
+            >
               {renderInlineBold(block.text)}
             </h4>
           );
@@ -340,9 +337,9 @@ function MarkdownSummary({ content }: { content: string }) {
           return (
             <ul key={idx} className="space-y-1.5 pl-1">
               {block.items.map((item, itemIdx) => (
-                <li key={itemIdx} className="flex items-start gap-2">
+                <li key={itemIdx} className="flex items-start gap-2.5">
                   <span
-                    className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#52525B]"
+                    className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#B91C1C]"
                     aria-hidden="true"
                   />
                   <span>{renderInlineBold(item)}</span>

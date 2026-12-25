@@ -9,9 +9,9 @@ import {
 } from 'lucide-react';
 import { FilterBar } from './components/FilterBar';
 import { Header } from './components/Header';
-import { InsightCard } from './components/InsightCard';
+import { KestrelLogo } from './components/KestrelLogo';
+import { NewsroomFeed } from './components/NewsroomFeed';
 import { Sidebar, type ActiveTab } from './components/Sidebar';
-import { StatsRibbon } from './components/StatsRibbon';
 import {
   fetchCompanies,
   fetchFeed,
@@ -21,6 +21,16 @@ import {
   peekStatsSummaryCache,
   prefetchSector,
 } from './lib/api';
+import type { SectorFilter } from './lib/labels';
+import type {
+  CompanyOut,
+  DataSource,
+  FeedQueryParams,
+  InsightOut,
+  Sector,
+  SignalType,
+  StatsSummaryResponse,
+} from './types/api';
 
 const CompanyDrawer = lazy(() =>
   import('./components/CompanyDrawer').then((m) => ({
@@ -42,79 +52,84 @@ const PipelineHealthView = lazy(() =>
     default: m.PipelineHealthView,
   })),
 );
-import type {
-  CompanyOut,
-  DataSource,
-  FeedQueryParams,
-  InsightOut,
-  Sector,
-  SignalType,
-  StatsSummaryResponse,
-} from './types/api';
 
 const DEFAULT_LIMIT = 40;
-const SECTOR_STORAGE_KEY = 'kestrel-sector';
-const LEGACY_SECTOR_STORAGE_KEY = 'pm-radar-sector';
-const ALL_SECTORS: Sector[] = ['fintech', 'gaming', 'mobile_apps'];
+const STATS_DAYS = 30;
+const SECTOR_STORAGE_KEY = 'kestrel-sector-v2';
+const PREFETCH_SECTORS: Array<Sector | undefined> = [
+  undefined,
+  'fintech',
+  'gaming',
+  'mobile_apps',
+];
 
 const INITIAL_FILTERS: FeedQueryParams = {
   limit: DEFAULT_LIMIT,
   offset: 0,
 };
 
-function buildDefaultFeedParams(sector: Sector): FeedQueryParams {
+function toApiSector(sector: SectorFilter): Sector | undefined {
+  return sector === 'all' ? undefined : sector;
+}
+
+function buildDefaultFeedParams(sector: SectorFilter): FeedQueryParams {
   return {
     limit: DEFAULT_LIMIT,
     offset: 0,
-    sector,
-    include_regulatory: sector === 'fintech',
+    sector: toApiSector(sector),
+    include_regulatory: sector === 'all' || sector === 'fintech',
   };
 }
 
 function buildFeedRequestParams(
-  sector: Sector,
+  sector: SectorFilter,
   filters: FeedQueryParams,
 ): FeedQueryParams {
   return {
     ...filters,
-    sector,
-    include_regulatory: sector === 'fintech',
+    sector: toApiSector(sector),
+    include_regulatory: sector === 'all' || sector === 'fintech',
     region: filters.region,
   };
 }
 
-function readInitialSector(): Sector {
+function readInitialSector(): SectorFilter {
   try {
-    const saved =
-      window.localStorage.getItem(SECTOR_STORAGE_KEY) ??
-      window.localStorage.getItem(LEGACY_SECTOR_STORAGE_KEY);
-    if (saved === 'fintech' || saved === 'gaming' || saved === 'mobile_apps') {
+    const saved = window.localStorage.getItem(SECTOR_STORAGE_KEY);
+    if (
+      saved === 'all' ||
+      saved === 'fintech' ||
+      saved === 'gaming' ||
+      saved === 'mobile_apps'
+    ) {
       return saved;
     }
   } catch {
     // Ignore storage access errors
   }
-  return 'fintech';
+  return 'all';
 }
 
 export function App() {
-  const [activeSector, setActiveSector] = useState<Sector>(readInitialSector);
+  const [activeSector, setActiveSector] = useState<SectorFilter>(readInitialSector);
   const [activeTab, setActiveTab] = useState<ActiveTab>('feed');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [dataSource, setDataSource] = useState<DataSource | null>(
     () =>
       peekFeedCache(buildDefaultFeedParams(activeSector))?.data.data_source ??
-      peekStatsSummaryCache(7, activeSector)?.data.data_source ??
+      peekStatsSummaryCache(STATS_DAYS, toApiSector(activeSector))?.data
+        .data_source ??
       null,
   );
   const [mockBannerDismissed, setMockBannerDismissed] = useState(false);
 
   const [stats, setStats] = useState<StatsSummaryResponse | null>(
-    () => peekStatsSummaryCache(7, activeSector)?.data ?? null,
+    () =>
+      peekStatsSummaryCache(STATS_DAYS, toApiSector(activeSector))?.data ?? null,
   );
   const [statsLoading, setStatsLoading] = useState(
-    () => !peekStatsSummaryCache(7, activeSector),
+    () => !peekStatsSummaryCache(STATS_DAYS, toApiSector(activeSector)),
   );
 
   const [companies, setCompanies] = useState<CompanyOut[]>([]);
@@ -140,7 +155,6 @@ export function App() {
   );
   const hasScheduledIdlePrefetchRef = useRef(false);
 
-  // Persist active sector strictly in localStorage ('kestrel-sector')
   useEffect(() => {
     try {
       window.localStorage.setItem(SECTOR_STORAGE_KEY, activeSector);
@@ -168,15 +182,16 @@ export function App() {
         setCompanies(res.items);
       })
       .catch(() => {
-        // Sidebar falls back cleanly to empty list
+        // Watchlist degrades cleanly to empty list
       });
 
     return () => controller.abort();
   }, []);
 
-  // Load sector-scoped KPI stats & Signal Mix whenever activeSector changes
+  // Load 30-day sector-scoped KPI stats whenever activeSector changes
   useEffect(() => {
-    const cached = peekStatsSummaryCache(7, activeSector);
+    const apiSector = toApiSector(activeSector);
+    const cached = peekStatsSummaryCache(STATS_DAYS, apiSector);
     if (cached?.isFresh) {
       setStats(cached.data);
       setDataSource(cached.data.data_source);
@@ -189,13 +204,13 @@ export function App() {
       setStatsLoading(true);
     }
 
-    fetchStatsSummary(7, activeSector, controller.signal)
+    fetchStatsSummary(STATS_DAYS, apiSector, controller.signal)
       .then((res) => {
         setStats(res);
         setDataSource(res.data_source);
       })
       .catch(() => {
-        // Non-fatal; ribbon handles null gracefully
+        // Non-fatal
       })
       .finally(() => {
         if (!controller.signal.aborted) {
@@ -206,7 +221,7 @@ export function App() {
     return () => controller.abort();
   }, [activeSector]);
 
-  // Load feed strictly scoped to activeSector (plus regulatory radar for fintech)
+  // Load feed scoped to activeSector (or all sectors in Ana Akış)
   useEffect(() => {
     if (activeTab !== 'feed') return;
 
@@ -255,12 +270,13 @@ export function App() {
     return () => controller.abort();
   }, [activeTab, activeSector, filters, feedRetryNonce]);
 
-  // Idle background prefetch for the other two sectors after initial load completes
+  // Idle background prefetch for sibling sectors after initial render
   useEffect(() => {
     if (hasScheduledIdlePrefetchRef.current) return;
     if (feedLoading || statsLoading) return;
 
-    const otherSectors = ALL_SECTORS.filter((s) => s !== activeSector);
+    const currentApiSector = toApiSector(activeSector);
+    const otherSectors = PREFETCH_SECTORS.filter((s) => s !== currentApiSector);
     const runPrefetch = () => {
       hasScheduledIdlePrefetchRef.current = true;
       for (const sector of otherSectors) {
@@ -278,9 +294,7 @@ export function App() {
   }, [activeSector, feedLoading, statsLoading]);
 
   const handleSelectSector = useCallback(
-    (sector: Sector) => {
-      if (sector === activeSector) return;
-
+    (sector: SectorFilter) => {
       const nextFilters: FeedQueryParams = {
         ...filters,
         company: undefined,
@@ -288,8 +302,9 @@ export function App() {
         signal_type: undefined,
         offset: 0,
       };
+      const apiSector = toApiSector(sector);
       const nextFeedParams = buildFeedRequestParams(sector, nextFilters);
-      const cachedStats = peekStatsSummaryCache(7, sector);
+      const cachedStats = peekStatsSummaryCache(STATS_DAYS, apiSector);
       const cachedFeed = peekFeedCache(nextFeedParams);
 
       setActiveSector(sector);
@@ -317,7 +332,7 @@ export function App() {
         setFeedError(null);
       }
     },
-    [activeSector, filters],
+    [filters],
   );
 
   const handleSelectCompany = useCallback((slug?: string) => {
@@ -325,13 +340,15 @@ export function App() {
     setFilters((prev) => ({
       ...prev,
       company: slug,
-      signal_type: slug && prev.signal_type === 'regulatory' ? undefined : prev.signal_type,
+      signal_type:
+        slug && prev.signal_type === 'regulatory' ? undefined : prev.signal_type,
       offset: 0,
     }));
   }, []);
 
   const handleSelectRegulatoryRadar = useCallback(() => {
     setActiveTab('feed');
+    setActiveSector((prev) => (prev === 'all' || prev === 'fintech' ? prev : 'fintech'));
     setFilters((prev) => ({
       ...prev,
       company: undefined,
@@ -341,9 +358,10 @@ export function App() {
   }, []);
 
   const handleSelectSignalType = useCallback((signalType?: SignalType) => {
+    setActiveTab('feed');
     setFilters((prev) => ({
       ...prev,
-      signal_type: signalType,
+      signal_type: prev.signal_type === signalType ? undefined : signalType,
       offset: 0,
     }));
   }, []);
@@ -390,229 +408,239 @@ export function App() {
   const totalPages = Math.max(1, Math.ceil(feedTotal / currentLimit));
 
   return (
-    <div className="flex min-h-screen bg-[#111113] text-[#FAFAFA]">
-      <Sidebar
+    <div className="flex min-h-screen flex-col bg-[#F7F5F0] text-[#141413]">
+      <Header
         activeSector={activeSector}
         onSelectSector={handleSelectSector}
         activeTab={activeTab}
         onSelectTab={setActiveTab}
-        companies={companies}
         selectedCompany={filters.company}
         selectedSignalType={filters.signal_type}
         onSelectCompany={handleSelectCompany}
         onSelectRegulatoryRadar={handleSelectRegulatoryRadar}
-        onOpenCompanyDrawer={setSelectedCompanySlug}
+        companies={companies}
         stats={stats}
+        searchQuery={filters.q ?? ''}
+        onSearchChange={handleSearchChange}
+        criticalOnly={criticalOnly}
+        onToggleCritical={handleToggleCritical}
         dataSource={dataSource}
-        mobileOpen={mobileMenuOpen}
-        onCloseMobile={() => setMobileMenuOpen(false)}
+        onOpenMobileMenu={() => setMobileMenuOpen(true)}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Header
-          activeSector={activeSector}
-          activeTab={activeTab}
-          searchQuery={filters.q ?? ''}
-          onSearchChange={handleSearchChange}
-          criticalOnly={criticalOnly}
-          onToggleCritical={handleToggleCritical}
-          dataSource={dataSource}
-          onOpenMobileMenu={() => setMobileMenuOpen(true)}
-        />
-
-        <main className="mx-auto w-full max-w-[1400px] flex-1 space-y-5 px-4 py-6 sm:px-6 lg:px-8">
-          {/* Dismissible Carbon Mock Mode Quick-Start Banner */}
-          {dataSource === 'mock' && !mockBannerDismissed && (
-            <aside
-              aria-label="Önizleme modu kurulum bilgisi"
-              className="flex items-start justify-between gap-3 rounded-xl border border-[#242428] border-l-[3px] border-l-amber-500 bg-[#161618] px-4 py-3 text-xs"
-            >
-              <div className="flex min-w-0 items-start gap-3">
-                <Terminal
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[#FBBF24]"
-                  aria-hidden="true"
-                />
-                <div className="min-w-0 space-y-1.5">
-                  <p className="font-semibold text-[#FAFAFA]">
-                    Önizleme Modu aktif — örnek istihbarat seti görüntüleniyor.
-                  </p>
-                  <p className="leading-relaxed text-[#B4B4BC]">
-                    Gerçek mağaza yorumları, sayfa diff’leri ve{' '}
-                    <strong className="font-semibold text-[#FAFAFA]">
-                      OpenRouter AI
-                    </strong>{' '}
-                    sentezi için{' '}
-                    <code className="rounded border border-[#242428] bg-[#111114] px-1.5 py-0.5 font-mono text-[11px] text-[#FAFAFA]">
-                      OPENROUTER_API_KEY
-                    </code>{' '}
-                    ile pipeline’ı çalıştırın:
-                  </p>
-                  <pre className="overflow-x-auto rounded-lg border border-[#242428] bg-[#111114] px-3 py-1.5 font-mono text-[11px] text-[#4ADE80]">
-                    OPENROUTER_API_KEY=&quot;sk-or-...&quot; worker/.venv/bin/python -m worker.pipeline
-                  </pre>
-                </div>
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-12 sm:px-6 lg:px-8">
+        {/* Dismissible Preview-Mode Notice */}
+        {dataSource === 'mock' && !mockBannerDismissed && (
+          <aside
+            aria-label="Önizleme modu kurulum bilgisi"
+            className="takeaway-note mt-4 flex items-start justify-between gap-3 rounded-[4px] px-4 py-3 text-xs"
+          >
+            <div className="flex min-w-0 items-start gap-2.5">
+              <Terminal
+                className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309]"
+                aria-hidden="true"
+              />
+              <div className="min-w-0 space-y-1">
+                <p className="font-bold text-[#141413]">
+                  Önizleme Modu aktif — örnek istihbarat seti görüntüleniyor.
+                </p>
+                <p className="text-[#3A3833]">
+                  Canlı mağaza yorumları ve OpenRouter sentezi için{' '}
+                  <code className="rounded bg-[#EFECE4] px-1.5 py-0.5 font-mono-tabular text-[11px] text-[#141413]">
+                    OPENROUTER_API_KEY
+                  </code>{' '}
+                  ile worker pipeline’ını çalıştırabilirsiniz.
+                </p>
               </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMockBannerDismissed(true)}
+              aria-label="Önizleme uyarısını kapat"
+              className="shrink-0 rounded p-1 text-[#78736A] hover:bg-[#EFECE4] hover:text-[#141413]"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </aside>
+        )}
 
-              <button
-                type="button"
-                onClick={() => setMockBannerDismissed(true)}
-                aria-label="Önizleme uyarısını kapat"
-                className="shrink-0 rounded-lg p-1 text-[#71717A] transition-colors hover:bg-[#1C1C20] hover:text-[#FAFAFA]"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </aside>
-          )}
+        {activeTab === 'feed' && (
+          <>
+            <FilterBar
+              activeSector={activeSector}
+              filters={filters}
+              companies={companies}
+              stats={stats}
+              totalResults={feedTotal}
+              loading={feedLoading}
+              onChange={handleFilterChange}
+              onReset={handleResetFilters}
+            />
 
-          {activeTab === 'feed' && (
-            <>
-              <StatsRibbon
-                stats={stats}
-                loading={statsLoading}
+            <div className="mt-6 flex flex-col gap-7 lg:flex-row lg:items-start">
+              <Sidebar
                 activeSector={activeSector}
-                selectedSignalType={filters.signal_type}
-                onSelectSignalType={handleSelectSignalType}
-              />
-
-              <FilterBar
-                activeSector={activeSector}
-                filters={filters}
+                onSelectSector={handleSelectSector}
+                activeTab={activeTab}
+                onSelectTab={setActiveTab}
                 companies={companies}
-                totalResults={feedTotal}
-                loading={feedLoading}
-                onChange={handleFilterChange}
-                onReset={handleResetFilters}
+                selectedCompany={filters.company}
+                selectedSignalType={filters.signal_type}
+                onSelectCompany={handleSelectCompany}
+                onSelectRegulatoryRadar={handleSelectRegulatoryRadar}
+                onOpenCompanyDrawer={setSelectedCompanySlug}
+                stats={stats}
+                dataSource={dataSource}
+                mobileOpen={mobileMenuOpen}
+                onCloseMobile={() => setMobileMenuOpen(false)}
               />
 
-              {feedLoading && feedItems.length === 0 && (
-                <div className="space-y-4">
-                  {[0, 1, 2].map((idx) => (
-                    <div
-                      key={idx}
-                      className="h-60 animate-pulse rounded-xl border border-[#242428] bg-[#161618] p-5"
+              <div className="min-w-0 flex-1">
+                {feedLoading && feedItems.length === 0 && (
+                  <NewsroomSkeleton />
+                )}
+
+                {feedError && !feedLoading && (
+                  <div
+                    role="alert"
+                    className="takeaway-note-crimson flex flex-wrap items-center justify-between gap-3 rounded-[4px] p-4 text-sm text-[#141413]"
+                  >
+                    <div className="flex items-start gap-3">
+                      <AlertCircle
+                        className="mt-0.5 h-5 w-5 shrink-0 text-[#B91C1C]"
+                        aria-hidden="true"
+                      />
+                      <div>
+                        <p className="font-bold">Akış yüklenemedi</p>
+                        <p className="mt-0.5 text-xs text-[#5C5851]">{feedError}</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setFeedRetryNonce((n) => n + 1)}
+                      className="rounded-[3px] border border-[#141413] bg-[#141413] px-3.5 py-1.5 text-xs font-bold text-[#FAF8F4] hover:bg-[#B91C1C] hover:border-[#B91C1C]"
                     >
-                      <div className="h-4 w-48 rounded bg-[#222227]" />
-                      <div className="mt-4 h-5 w-3/4 rounded bg-[#222227]" />
-                      <div className="mt-3 h-16 w-full rounded bg-[#111114]" />
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {feedError && !feedLoading && (
-                <div
-                  role="alert"
-                  className="callout-rose flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 text-sm text-[#FAFAFA]"
-                >
-                  <div className="flex items-start gap-3">
-                    <AlertCircle
-                      className="mt-0.5 h-5 w-5 shrink-0 text-[#FB7185]"
-                      aria-hidden="true"
-                    />
-                    <div>
-                      <p className="font-semibold">Akış yüklenemedi</p>
-                      <p className="mt-0.5 text-xs text-[#B4B4BC]">{feedError}</p>
-                    </div>
+                      Tekrar Dene
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setFeedRetryNonce((n) => n + 1)}
-                    className="rounded-lg border border-[#32323A] bg-[#1C1C20] px-3 py-1.5 text-xs font-semibold text-[#FAFAFA] transition-colors hover:border-[#FB7185]/50"
-                  >
-                    Tekrar Dene
-                  </button>
-                </div>
-              )}
+                )}
 
-              {!feedLoading && !feedError && feedItems.length === 0 && (
-                <div className="flex flex-col items-center justify-center rounded-xl border border-[#242428] bg-[#161618] px-6 py-14 text-center">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[#242428] bg-[#111114] text-[#71717A]">
-                    <Inbox className="h-5 w-5" aria-hidden="true" />
+                {!feedLoading && !feedError && feedItems.length === 0 && (
+                  <div className="flex flex-col items-center justify-center rounded-[4px] border border-[#E4DFD4] bg-white px-6 py-16 text-center">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[#E4DFD4] bg-[#F7F5F0] text-[#78736A]">
+                      <Inbox className="h-5 w-5" aria-hidden="true" />
+                    </div>
+                    <h2 className="mt-3 font-display text-lg font-bold text-[#141413]">
+                      Eşleşen istihbarat sinyali bulunamadı
+                    </h2>
+                    <p className="mt-1 max-w-md text-xs leading-relaxed text-[#5C5851]">
+                      Seçili filtre kriterlerine uyan bir ürün veya regülasyon kaydı yok. Filtreleri sıfırlayarak tüm yayın akışına dönebilirsiniz.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleResetFilters}
+                      className="mt-4 rounded-[3px] bg-[#141413] px-4 py-2 text-xs font-bold text-[#FAF8F4] transition-colors hover:bg-[#B91C1C]"
+                    >
+                      Filtreleri Sıfırla
+                    </button>
                   </div>
-                  <h2 className="mt-3 text-base font-bold text-[#FAFAFA]">
-                    Eşleşen sinyal bulunamadı
-                  </h2>
-                  <p className="mt-1 max-w-md text-xs leading-relaxed text-[#71717A]">
-                    Seçili filtre kriterlerine uyan bir ürün veya regülasyon sinyali yok. Filtreleri sıfırlayarak aktif dikeydeki tüm sinyalleri görüntüleyebilirsiniz.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleResetFilters}
-                    className="mt-4 rounded-lg border border-[#32323A] bg-[#1C1C20] px-4 py-2 text-xs font-semibold text-[#FAFAFA] transition-colors hover:border-[#4ADE80]/40"
-                  >
-                    Filtreleri Sıfırla
-                  </button>
-                </div>
-              )}
+                )}
 
-              {feedItems.length > 0 && (
-                <section
-                  aria-label="Sinyal listesi"
-                  className={`space-y-4 transition-opacity ${
-                    feedLoading ? 'opacity-65' : 'opacity-100'
-                  }`}
-                >
-                  {feedItems.map((insight) => (
-                    <InsightCard
-                      key={insight.id}
-                      insight={insight}
+                {feedItems.length > 0 && (
+                  <>
+                    <NewsroomFeed
+                      items={feedItems}
+                      total={feedTotal}
+                      activeSector={activeSector}
+                      filters={filters}
+                      companies={companies}
+                      stats={stats}
+                      loading={feedLoading}
+                      onSelectSignalType={handleSelectSignalType}
                       onOpenCompany={setSelectedCompanySlug}
                       onOpenDetail={setSelectedInsight}
                     />
-                  ))}
 
-                  {feedTotal > currentLimit && (
-                    <nav
-                      aria-label="Sayfalama"
-                      className="flex items-center justify-between rounded-xl border border-[#242428] bg-[#161618] px-4 py-3 text-xs text-[#B4B4BC]"
-                    >
-                      <span className="font-medium tabular-nums">
-                        Sayfa {currentPage} / {totalPages} (Toplam {feedTotal})
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={currentOffset === 0 || feedLoading}
-                          onClick={() =>
-                            setFilters((prev) => ({
-                              ...prev,
-                              offset: Math.max(0, (prev.offset ?? 0) - currentLimit),
-                            }))
-                          }
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#242428] bg-[#111114] px-3 py-1.5 font-semibold text-[#FAFAFA] transition-colors hover:border-[#32323A] disabled:cursor-not-allowed disabled:opacity-45"
-                        >
-                          <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Önceki</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={currentOffset + currentLimit >= feedTotal || feedLoading}
-                          onClick={() =>
-                            setFilters((prev) => ({
-                              ...prev,
-                              offset: (prev.offset ?? 0) + currentLimit,
-                            }))
-                          }
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#242428] bg-[#111114] px-3 py-1.5 font-semibold text-[#FAFAFA] transition-colors hover:border-[#32323A] disabled:cursor-not-allowed disabled:opacity-45"
-                        >
-                          <span>Sonraki</span>
-                          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                      </div>
-                    </nav>
-                  )}
-                </section>
-              )}
-            </>
-          )}
+                    {feedTotal > currentLimit && (
+                      <nav
+                        aria-label="Sayfalama"
+                        className="mt-8 flex items-center justify-between border-t border-[#CFC8BA] pt-4 text-xs text-[#5C5851]"
+                      >
+                        <span className="font-mono-tabular font-semibold">
+                          Sayfa {currentPage} / {totalPages} (Toplam {feedTotal} haber)
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={currentOffset === 0 || feedLoading}
+                            onClick={() =>
+                              setFilters((prev) => ({
+                                ...prev,
+                                offset: Math.max(
+                                  0,
+                                  (prev.offset ?? 0) - currentLimit,
+                                ),
+                              }))
+                            }
+                            className="inline-flex items-center gap-1 rounded-[3px] border border-[#D8D2C5] bg-white px-3 py-1.5 font-bold text-[#141413] transition-colors hover:border-[#141413] disabled:cursor-not-allowed disabled:opacity-45"
+                          >
+                            <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Önceki</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={
+                              currentOffset + currentLimit >= feedTotal ||
+                              feedLoading
+                            }
+                            onClick={() =>
+                              setFilters((prev) => ({
+                                ...prev,
+                                offset: (prev.offset ?? 0) + currentLimit,
+                              }))
+                            }
+                            className="inline-flex items-center gap-1 rounded-[3px] border border-[#D8D2C5] bg-white px-3 py-1.5 font-bold text-[#141413] transition-colors hover:border-[#141413] disabled:cursor-not-allowed disabled:opacity-45"
+                          >
+                            <span>Sonraki</span>
+                            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </nav>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          </>
+        )}
 
-          {activeTab === 'digests' && (
+        {activeTab !== 'feed' && (
+          <Sidebar
+            activeSector={activeSector}
+            onSelectSector={handleSelectSector}
+            activeTab={activeTab}
+            onSelectTab={setActiveTab}
+            companies={companies}
+            selectedCompany={filters.company}
+            selectedSignalType={filters.signal_type}
+            onSelectCompany={handleSelectCompany}
+            onSelectRegulatoryRadar={handleSelectRegulatoryRadar}
+            onOpenCompanyDrawer={setSelectedCompanySlug}
+            stats={stats}
+            dataSource={dataSource}
+            mobileOpen={mobileMenuOpen}
+            onCloseMobile={() => setMobileMenuOpen(false)}
+            desktopHidden
+          />
+        )}
+
+        {activeTab === 'digests' && (
+          <div className="mt-6">
             <Suspense
               fallback={
                 <div className="space-y-5">
-                  <div className="dot-grid-card h-24 animate-pulse rounded-xl border border-[#242428] p-5" />
-                  <div className="h-64 animate-pulse rounded-xl border border-[#242428] bg-[#161618] p-5" />
-                  <div className="h-64 animate-pulse rounded-xl border border-[#242428] bg-[#161618] p-5" />
+                  <div className="h-24 animate-pulse rounded-[4px] border border-[#E4DFD4] bg-white" />
+                  <div className="h-64 animate-pulse rounded-[4px] border border-[#E4DFD4] bg-white" />
                 </div>
               }
             >
@@ -622,38 +650,48 @@ export function App() {
                 onDataSource={handleDataSource}
               />
             </Suspense>
-          )}
+          </div>
+        )}
 
-          {activeTab === 'pipeline' && (
+        {activeTab === 'pipeline' && (
+          <div className="mt-6">
             <Suspense
               fallback={
                 <div className="space-y-5">
-                  <div className="dot-grid-card h-24 animate-pulse rounded-xl border border-[#242428] p-5" />
-                  <div className="h-64 animate-pulse rounded-xl border border-[#242428] bg-[#161618] p-5" />
+                  <div className="h-24 animate-pulse rounded-[4px] border border-[#E4DFD4] bg-white" />
+                  <div className="h-64 animate-pulse rounded-[4px] border border-[#E4DFD4] bg-white" />
                 </div>
               }
             >
               <PipelineHealthView onDataSource={handleDataSource} />
             </Suspense>
-          )}
-        </main>
-      </div>
+          </div>
+        )}
+      </main>
+
+      {/* Clean Editorial Colophon Footer */}
+      <footer className="border-t border-[#CFC8BA] bg-[#EFECE4] py-6 text-xs text-[#5C5851]">
+        <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-3 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2.5">
+            <KestrelLogo className="h-6 w-6" />
+            <span className="font-display font-extrabold text-[#141413]">
+              Kestrel İstihbarat
+            </span>
+            <span className="text-[#CFC8BA]" aria-hidden="true">
+              ·
+            </span>
+            <span>
+              Fintech, Mobil Oyun ve Mobil Uygulama Rekabet Sinyalleri
+            </span>
+          </div>
+          <p className="font-mono-tabular text-[11px] text-[#78736A]">
+            App Store · Google Play · RSS · Sayfa Diff · BDDK/TCMB
+          </p>
+        </div>
+      </footer>
 
       {selectedInsight && (
-        <Suspense
-          fallback={
-            <div
-              aria-hidden="true"
-              className="fixed inset-y-0 right-0 z-50 w-full max-w-[46rem] border-l border-[#242428] bg-[#141416] p-5 shadow-2xl"
-            >
-              <div className="h-10 w-56 animate-pulse rounded-lg bg-[#222227]" />
-              <div className="mt-6 space-y-4">
-                <div className="h-28 animate-pulse rounded-xl border border-[#242428] bg-[#161618]" />
-                <div className="h-44 animate-pulse rounded-xl border border-[#242428] bg-[#161618]" />
-              </div>
-            </div>
-          }
-        >
+        <Suspense fallback={null}>
           <InsightDetailDrawer
             insight={selectedInsight}
             onClose={() => setSelectedInsight(null)}
@@ -666,26 +704,45 @@ export function App() {
       )}
 
       {selectedCompanySlug && (
-        <Suspense
-          fallback={
-            <div
-              aria-hidden="true"
-              className="fixed inset-y-0 right-0 z-50 w-full max-w-[600px] border-l border-[#242428] bg-[#141416] p-5 shadow-2xl"
-            >
-              <div className="h-10 w-48 animate-pulse rounded-lg bg-[#222227]" />
-              <div className="mt-6 space-y-4">
-                <div className="h-24 animate-pulse rounded-xl border border-[#242428] bg-[#161618]" />
-                <div className="h-56 animate-pulse rounded-xl border border-[#242428] bg-[#161618]" />
-              </div>
-            </div>
-          }
-        >
+        <Suspense fallback={null}>
           <CompanyDrawer
             slug={selectedCompanySlug}
             onClose={() => setSelectedCompanySlug(null)}
+            onOpenInsight={(item) => {
+              setSelectedCompanySlug(null);
+              setSelectedInsight(item);
+            }}
           />
         </Suspense>
       )}
+    </div>
+  );
+}
+
+function NewsroomSkeleton() {
+  return (
+    <div className="grid grid-cols-1 gap-8 xl:grid-cols-12">
+      <div className="space-y-6 xl:col-span-8">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
+          <div className="space-y-3 md:col-span-6">
+            <div className="h-4 w-36 animate-pulse rounded bg-[#E4DFD4]" />
+            <div className="h-10 w-full animate-pulse rounded bg-[#E4DFD4]" />
+            <div className="h-10 w-4/5 animate-pulse rounded bg-[#E4DFD4]" />
+            <div className="h-20 w-full animate-pulse rounded bg-[#EAE5DA]" />
+            <div className="h-9 w-40 animate-pulse rounded bg-[#E4DFD4]" />
+          </div>
+          <div className="aspect-[4/3] animate-pulse rounded-[4px] bg-[#E4DFD4] md:col-span-6" />
+        </div>
+        <div className="grid grid-cols-1 gap-5 border-t border-[#E4DFD4] pt-6 md:grid-cols-2">
+          <div className="h-28 animate-pulse rounded-[4px] bg-white" />
+          <div className="h-28 animate-pulse rounded-[4px] bg-white" />
+        </div>
+      </div>
+      <div className="space-y-4 border-l border-[#E4DFD4] pl-0 xl:col-span-4 xl:pl-6">
+        {[0, 1, 2, 3, 4].map((idx) => (
+          <div key={idx} className="h-16 animate-pulse rounded bg-white" />
+        ))}
+      </div>
     </div>
   );
 }
